@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+        <title>engine.math source code</title>
+	<meta charset="utf-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1" />
+        <link rel="stylesheet" href="../style.css" />
+        <script type="text/javascript" src="../script.js"></script>
+
+	
+	<link rel="prefetch" href="../search-results.html" />
+</head>
+<body>
+	<div id="page-header">
+		<div id="logotype">
+		<span>Documentation</span>
+		<nav>
+			<a href="http://dlang.org/">Dlang.org</a>
+		</nav>
+		</div>
+
+		<form id="search" action="../search-docs.html">
+			<input placeholder="Find a symbol name..." type="search" name="searchTerm" />
+			<input type="submit" value="Go" />
+		</form>
+	</div>
+	<div id="page-body">
+		<div id="page-content">
+		<pre class="d_code highlighted with-line-wrappers"><a class="br" id="L1" href="#L1">1 </a><span class="kwrd">module</span> <span class="hid">engine.math</span>;
+<a class="br" id="L2" href="#L2">2 </a>
+<a class="br" id="L3" href="#L3">3 </a><span class="kwrd">import</span> <span class="hid">std.stdio</span>, <span class="hid">std.math</span>, <span class="hid">std.conv</span>;
+<a class="br" id="L4" href="#L4">4 </a><span class="kwrd">import</span> <span class="hid">bindbc.sdl</span>;
+<a class="br" id="L5" href="#L5">5 </a>
+<a class="br" id="L6" href="#L6">6 </a>
+<a class="br" id="L7" href="#L7">7 </a>
+<a class="br" id="L8" href="#L8">8 </a><span class="com">// ALIASES</span>
+<a class="br" id="L9" href="#L9">9 </a>
+<a class="br" id="L10" href="#L10">10 </a><span class="kwrd">alias</span> <a class="hid" title="engine.math.Vector2" href="engine.math.d.html#L10">Vector2</a> = <a class="hid" title="engine.math.VectorType" href="engine.math.d.html#L28">VectorType</a>!(<span class="type">float</span>, <span class="num">2</span>);
+<a class="br" id="L11" href="#L11">11 </a><span class="kwrd">alias</span> <a class="hid" title="engine.math.Vector2i" href="engine.math.d.html#L11">Vector2i</a> = <a class="hid" title="engine.math.VectorType" href="engine.math.d.html#L28">VectorType</a>!(<span class="type">int</span>, <span class="num">2</span>);
+<a class="br" id="L12" href="#L12">12 </a><span class="kwrd">alias</span> <a class="hid" title="engine.math.Vector3" href="engine.math.d.html#L12">Vector3</a> = <a class="hid" title="engine.math.VectorType" href="engine.math.d.html#L28">VectorType</a>!(<span class="type">float</span>, <span class="num">3</span>);
+<a class="br" id="L13" href="#L13">13 </a><span class="kwrd">alias</span> <a class="hid" title="engine.math.Vector3i" href="engine.math.d.html#L13">Vector3i</a> = <a class="hid" title="engine.math.VectorType" href="engine.math.d.html#L28">VectorType</a>!(<span class="type">int</span>, <span class="num">3</span>);
+<a class="br" id="L14" href="#L14">14 </a><span class="kwrd">alias</span> <a class="hid" title="engine.math.Vector4" href="engine.math.d.html#L14">Vector4</a> = <a class="hid" title="engine.math.VectorType" href="engine.math.d.html#L28">VectorType</a>!(<span class="type">float</span>, <span class="num">4</span>);
+<a class="br" id="L15" href="#L15">15 </a><span class="kwrd">alias</span> <a class="hid" title="engine.math.Vector4i" href="engine.math.d.html#L15">Vector4i</a> = <a class="hid" title="engine.math.VectorType" href="engine.math.d.html#L28">VectorType</a>!(<span class="type">int</span>, <span class="num">4</span>);
+<a class="br" id="L16" href="#L16">16 </a><span class="kwrd">alias</span> <a class="hid" title="engine.math.Color" href="engine.math.d.html#L16">Color</a> = <a class="hid" title="engine.math.VectorType" href="engine.math.d.html#L28">VectorType</a>!(<span class="type">ubyte</span>, <span class="num">4</span>);
+<a class="br" id="L17" href="#L17">17 </a>
+<a class="br" id="L18" href="#L18">18 </a><span class="kwrd">alias</span> <a class="hid" title="engine.math.Rect" href="engine.math.d.html#L18">Rect</a> = <a class="hid" title="engine.math.RectType" href="engine.math.d.html#L199">RectType</a>!(<span class="type">float</span>);
+<a class="br" id="L19" href="#L19">19 </a><span class="kwrd">alias</span> <a class="hid" title="engine.math.Recti" href="engine.math.d.html#L19">Recti</a> = <a class="hid" title="engine.math.RectType" href="engine.math.d.html#L199">RectType</a>!(<span class="type">int</span>);
+<a class="br" id="L20" href="#L20">20 </a>
+<a class="br" id="L21" href="#L21">21 </a><span class="kwrd">alias</span> <a class="hid" title="engine.math.Mat2" href="engine.math.d.html#L21">Mat2</a> = <a class="hid" title="engine.math.MatrixType" href="engine.math.d.html#L265">MatrixType</a>!(<span class="type">float</span>, <span class="num">2</span>, <span class="num">2</span>);
+<a class="br" id="L22" href="#L22">22 </a><span class="kwrd">alias</span> <a class="hid" title="engine.math.Mat3" href="engine.math.d.html#L22">Mat3</a> = <a class="hid" title="engine.math.MatrixType" href="engine.math.d.html#L265">MatrixType</a>!(<span class="type">float</span>, <span class="num">3</span>, <span class="num">3</span>);
+<a class="br" id="L23" href="#L23">23 </a>
+<a class="br" id="L24" href="#L24">24 </a>
+<a class="br" id="L25" href="#L25">25 </a>
+<a class="br" id="L26" href="#L26">26 </a><span class="com">// VECTOR</span>
+<a class="br" id="L27" href="#L27">27 </a>
+<a class="br" id="L28" href="#L28">28 </a><span class="kwrd">struct</span> <a class="hid" title="engine.math.VectorType" href="engine.math.d.html#L28">VectorType</a>(<span class="hid">ScalarT</span>, <span class="type">int</span> <span class="hid">ndim</span>)
+<a class="br" id="L29" href="#L29">29 </a>
+<a class="br" id="L30" href="#L30">30 </a><span class="kwrd">if</span>(<span class="hid">ndim</span> &gt; <span class="num">0</span> &amp;&amp; (<span class="kwrd">__traits</span>(<span class="hid">isIntegral</span>,<span class="hid">ScalarT</span>) || <span class="kwrd">__traits</span>(<span class="hid">isFloating</span>,<span class="hid">ScalarT</span>))){
+<a class="br" id="L31" href="#L31">31 </a>    <span class="kwrd">alias</span> <span class="hid">VectorT</span> = <span class="kwrd">typeof</span>(<span class="kwrd">this</span>);
+<a class="br" id="L32" href="#L32">32 </a>
+<a class="br" id="L33" href="#L33">33 </a>    <span class="kwrd">union</span> {
+<a class="br" id="L34" href="#L34">34 </a>        <span class="kwrd">struct</span>{
+<a class="br" id="L35" href="#L35">35 </a>            <span class="hid">ScalarT</span>[<span class="hid">ndim</span>] <span class="hid">elem</span> = <span class="num">0</span>;
+<a class="br" id="L36" href="#L36">36 </a>        }
+<a class="br" id="L37" href="#L37">37 </a>        <span class="kwrd">struct</span>{
+<a class="br" id="L38" href="#L38">38 </a>            <span class="hid">ScalarT</span> <span class="hid">x</span>;
+<a class="br" id="L39" href="#L39">39 </a>            <span class="kwrd">static</span> <span class="kwrd">if</span>(<span class="hid">ndim</span> &gt; <span class="num">1</span>) <span class="hid">ScalarT</span> <span class="hid">y</span>;
+<a class="br" id="L40" href="#L40">40 </a>            <span class="kwrd">static</span> <span class="kwrd">if</span>(<span class="hid">ndim</span> &gt; <span class="num">2</span>) <span class="hid">ScalarT</span> <span class="hid">z</span>;
+<a class="br" id="L41" href="#L41">41 </a>            <span class="kwrd">static</span> <span class="kwrd">if</span>(<span class="hid">ndim</span> &gt; <span class="num">3</span>) <span class="hid">ScalarT</span> <span class="hid">w</span>;
+<a class="br" id="L42" href="#L42">42 </a>        }
+<a class="br" id="L43" href="#L43">43 </a>        <span class="kwrd">struct</span>{
+<a class="br" id="L44" href="#L44">44 </a>            <span class="hid">ScalarT</span> <span class="hid">r</span>;
+<a class="br" id="L45" href="#L45">45 </a>            <span class="kwrd">static</span> <span class="kwrd">if</span>(<span class="hid">ndim</span> &gt; <span class="num">1</span>) <span class="hid">ScalarT</span> <span class="hid">g</span>;
+<a class="br" id="L46" href="#L46">46 </a>            <span class="kwrd">static</span> <span class="kwrd">if</span>(<span class="hid">ndim</span> &gt; <span class="num">2</span>) <span class="hid">ScalarT</span> <span class="hid">b</span>;
+<a class="br" id="L47" href="#L47">47 </a>            <span class="kwrd">static</span> <span class="kwrd">if</span>(<span class="hid">ndim</span> &gt; <span class="num">3</span>) <span class="hid">ScalarT</span> <span class="hid">a</span>;
+<a class="br" id="L48" href="#L48">48 </a>        }
+<a class="br" id="L49" href="#L49">49 </a>        <span class="kwrd">struct</span>{
+<a class="br" id="L50" href="#L50">50 </a>            <span class="hid">ScalarT</span> <span class="hid">s</span>;
+<a class="br" id="L51" href="#L51">51 </a>            <span class="kwrd">static</span> <span class="kwrd">if</span>(<span class="hid">ndim</span> &gt; <span class="num">1</span>) <span class="hid">ScalarT</span> <span class="hid">t</span>;
+<a class="br" id="L52" href="#L52">52 </a>            <span class="kwrd">static</span> <span class="kwrd">if</span>(<span class="hid">ndim</span> &gt; <span class="num">2</span>) <span class="hid">ScalarT</span> <span class="hid">p</span>;
+<a class="br" id="L53" href="#L53">53 </a>            <span class="kwrd">static</span> <span class="kwrd">if</span>(<span class="hid">ndim</span> &gt; <span class="num">3</span>) <span class="hid">ScalarT</span> <span class="hid">q</span>;
+<a class="br" id="L54" href="#L54">54 </a>        }
+<a class="br" id="L55" href="#L55">55 </a>    }
+<a class="br" id="L56" href="#L56">56 </a>
+<a class="br" id="L57" href="#L57">57 </a>    <span class="kwrd">alias</span> <span class="hid">elem</span> <span class="kwrd">this</span>;
+<a class="br" id="L58" href="#L58">58 </a>
+<a class="br" id="L59" href="#L59">59 </a>    <span class="kwrd">this</span>(<span class="hid">ScalarT</span>[<span class="hid">ndim</span>] <span class="hid">pElem</span> ...) {
+<a class="br" id="L60" href="#L60">60 </a>        <span class="hid">elem</span> = <span class="hid">pElem</span>;
+<a class="br" id="L61" href="#L61">61 </a>    }
+<a class="br" id="L62" href="#L62">62 </a>
+<a class="br" id="L63" href="#L63">63 </a>    <span class="kwrd">this</span>(<span class="hid">OtherT</span>)(<a class="hid" title="engine.math.VectorType" href="engine.math.d.html#L28">VectorType</a>!(<span class="hid">OtherT</span>, <span class="hid">ndim</span>) <span class="hid">vec</span>) {
+<a class="br" id="L64" href="#L64">64 </a>        <span class="kwrd">for</span>(<span class="type">int</span> <span class="hid">i</span> = <span class="num">0</span>; <span class="hid">i</span> &lt; <span class="hid">ndim</span>; <span class="hid">i</span>++) {
+<a class="br" id="L65" href="#L65">65 </a>            <span class="hid">elem</span>[<span class="hid">i</span>] = <span class="kwrd">cast</span>(<span class="hid">ScalarT</span>)<span class="hid">vec.elem</span>[<span class="hid">i</span>];
+<a class="br" id="L66" href="#L66">66 </a>        }
+<a class="br" id="L67" href="#L67">67 </a>    }
+<a class="br" id="L68" href="#L68">68 </a>
+<a class="br" id="L69" href="#L69">69 </a>
+<a class="br" id="L70" href="#L70">70 </a>    <span class="hid">VectorT</span> <span class="hid">opBinary</span>(<span class="type">string</span> <span class="hid">op</span>)(<span class="kwrd">const</span> <span class="hid">VectorT</span> <span class="hid">rhs</span>) <span class="kwrd">const</span> {
+<a class="br" id="L71" href="#L71">71 </a>        <span class="hid">VectorT</span> <span class="hid">result</span> = <span class="hid">VectorT</span>();
+<a class="br" id="L72" href="#L72">72 </a>        <span class="kwrd">for</span>(<span class="type">int</span> <span class="hid">i</span> = <span class="num">0</span>; <span class="hid">i</span> &lt; <span class="hid">ndim</span>; <span class="hid">i</span>++) {
+<a class="br" id="L73" href="#L73">73 </a>            <span class="hid">result.elem</span>[<span class="hid">i</span>] = <span class="kwrd">mixin</span>(<span class="str">&quot;elem[i]&quot;</span> ~ <span class="hid">op</span> ~ <span class="str">&quot;rhs.elem[i]&quot;</span>);
+<a class="br" id="L74" href="#L74">74 </a>        }
+<a class="br" id="L75" href="#L75">75 </a>        <span class="kwrd">return</span> <span class="hid">result</span>;
+<a class="br" id="L76" href="#L76">76 </a>    }
+<a class="br" id="L77" href="#L77">77 </a>
+<a class="br" id="L78" href="#L78">78 </a>    <span class="hid">VectorT</span> <span class="hid">opBinaryRight</span>(<span class="type">string</span> <span class="hid">op</span>)(<span class="kwrd">const</span> <span class="hid">VectorT</span> <span class="hid">lhs</span>) <span class="kwrd">const</span> {
+<a class="br" id="L79" href="#L79">79 </a>        <span class="hid">VectorT</span> <span class="hid">result</span> = <span class="hid">VectorT</span>();
+<a class="br" id="L80" href="#L80">80 </a>        <span class="kwrd">for</span>(<span class="type">int</span> <span class="hid">i</span> = <span class="num">0</span>; <span class="hid">i</span> &lt; <span class="hid">ndim</span>; <span class="hid">i</span>++) {
+<a class="br" id="L81" href="#L81">81 </a>            <span class="hid">result.elem</span>[<span class="hid">i</span>] = <span class="kwrd">mixin</span>(<span class="str">&quot;elem[i]&quot;</span> ~ <span class="hid">op</span> ~ <span class="str">&quot;lhs.elem[i]&quot;</span>);
+<a class="br" id="L82" href="#L82">82 </a>        }
+<a class="br" id="L83" href="#L83">83 </a>        <span class="kwrd">return</span> <span class="hid">result</span>;
+<a class="br" id="L84" href="#L84">84 </a>    }
+<a class="br" id="L85" href="#L85">85 </a>
+<a class="br" id="L86" href="#L86">86 </a>    <span class="hid">VectorT</span> <span class="hid">opBinary</span>(<span class="type">string</span> <span class="hid">op</span>)(<span class="kwrd">const</span> <span class="type">double</span> <span class="hid">rhs</span>) <span class="kwrd">const</span> {
+<a class="br" id="L87" href="#L87">87 </a>        <span class="hid">VectorT</span> <span class="hid">result</span> = <span class="hid">VectorT</span>();
+<a class="br" id="L88" href="#L88">88 </a>        <span class="kwrd">for</span>(<span class="type">int</span> <span class="hid">i</span> = <span class="num">0</span>; <span class="hid">i</span> &lt; <span class="hid">ndim</span>; <span class="hid">i</span>++) {
+<a class="br" id="L89" href="#L89">89 </a>            <span class="hid">result.elem</span>[<span class="hid">i</span>] = <span class="kwrd">mixin</span>(<span class="str">&quot;cast(ScalarT)(elem[i]&quot;</span> ~ <span class="hid">op</span> ~ <span class="str">&quot;cast(ScalarT)rhs)&quot;</span>);
+<a class="br" id="L90" href="#L90">90 </a>        }
+<a class="br" id="L91" href="#L91">91 </a>        <span class="kwrd">return</span> <span class="hid">result</span>;
+<a class="br" id="L92" href="#L92">92 </a>    }
+<a class="br" id="L93" href="#L93">93 </a>
+<a class="br" id="L94" href="#L94">94 </a>    <span class="hid">VectorT</span> <span class="hid">opBinaryRight</span>(<span class="type">string</span> <span class="hid">op</span>)(<span class="kwrd">const</span> <span class="type">double</span> <span class="hid">lhs</span>) <span class="kwrd">const</span> {
+<a class="br" id="L95" href="#L95">95 </a>        <span class="hid">VectorT</span> <span class="hid">result</span> = <span class="hid">VectorT</span>();
+<a class="br" id="L96" href="#L96">96 </a>        <span class="kwrd">for</span>(<span class="type">int</span> <span class="hid">i</span> = <span class="num">0</span>; <span class="hid">i</span> &lt; <span class="hid">ndim</span>; <span class="hid">i</span>++) {
+<a class="br" id="L97" href="#L97">97 </a>            <span class="hid">result.elem</span>[<span class="hid">i</span>] = <span class="kwrd">mixin</span>(<span class="str">&quot;cast(ScalarT)(elem[i]&quot;</span> ~ <span class="hid">op</span> ~ <span class="str">&quot;cast(ScalarT)lhs)&quot;</span>);
+<a class="br" id="L98" href="#L98">98 </a>        }
+<a class="br" id="L99" href="#L99">99 </a>        <span class="kwrd">return</span> <span class="hid">result</span>;
+<a class="br" id="L100" href="#L100">100 </a>    }
+<a class="br" id="L101" href="#L101">101 </a>
+<a class="br" id="L102" href="#L102">102 </a>    <span class="hid">VectorT</span> <span class="hid">opUnary</span>(<span class="type">string</span> <span class="hid">op</span>)() <span class="kwrd">const</span> <span class="kwrd">if</span> (<span class="hid">op</span> == <span class="str">&quot;-&quot;</span>) {
+<a class="br" id="L103" href="#L103">103 </a>        <span class="hid">VectorT</span> <span class="hid">result</span> = <span class="hid">VectorT</span>();
+<a class="br" id="L104" href="#L104">104 </a>        <span class="kwrd">for</span>(<span class="type">int</span> <span class="hid">i</span> = <span class="num">0</span>; <span class="hid">i</span> &lt; <span class="hid">ndim</span>; <span class="hid">i</span>++) {
+<a class="br" id="L105" href="#L105">105 </a>            <span class="hid">result.elem</span>[<span class="hid">i</span>] = -<span class="hid">elem</span>[<span class="hid">i</span>];
+<a class="br" id="L106" href="#L106">106 </a>        }
+<a class="br" id="L107" href="#L107">107 </a>        <span class="kwrd">return</span> <span class="hid">result</span>;
+<a class="br" id="L108" href="#L108">108 </a>    }
+<a class="br" id="L109" href="#L109">109 </a>
+<a class="br" id="L110" href="#L110">110 </a>    <span class="hid">ScalarT</span> <span class="hid">opIndex</span>(<span class="hid">size_t</span> <span class="hid">i</span>) <span class="kwrd">const</span> {
+<a class="br" id="L111" href="#L111">111 </a>        <span class="kwrd">return</span> <span class="hid">elem</span>[<span class="hid">i</span>];
+<a class="br" id="L112" href="#L112">112 </a>    }
+<a class="br" id="L113" href="#L113">113 </a>
+<a class="br" id="L114" href="#L114">114 </a>    <span class="type">void</span> <span class="hid">opOpAssign</span>(<span class="type">string</span> <span class="hid">op</span>, <span class="hid">T</span>)(<span class="hid">T</span> <span class="hid">value</span>) {
+<a class="br" id="L115" href="#L115">115 </a>        <span class="kwrd">this</span> = <span class="kwrd">mixin</span>(<span class="str">&quot;this&quot;</span>~<span class="hid">op</span>~<span class="str">&quot;value&quot;</span>);
+<a class="br" id="L116" href="#L116">116 </a>    }
+<a class="br" id="L117" href="#L117">117 </a>
+<a class="br" id="L118" href="#L118">118 </a>    <span class="type">void</span> <span class="hid">opIndexAssign</span>(<span class="hid">ScalarT</span> <span class="hid">value</span>, <span class="hid">size_t</span> <span class="hid">i</span>){   
+<a class="br" id="L119" href="#L119">119 </a>        <span class="hid">elem</span>[<span class="hid">i</span>] = <span class="hid">value</span>;
+<a class="br" id="L120" href="#L120">120 </a>    }
+<a class="br" id="L121" href="#L121">121 </a>
+<a class="br" id="L122" href="#L122">122 </a>    <span class="type">void</span> <span class="hid">opIndexOpAssign</span>(<span class="type">string</span> <span class="hid">op</span>)(<span class="hid">ScalarT</span> <span class="hid">value</span>, <span class="hid">size_t</span> <span class="hid">i</span>){   
+<a class="br" id="L123" href="#L123">123 </a>        <span class="hid">elem</span>[<span class="hid">i</span>] = <span class="kwrd">mixin</span>(<span class="str">&quot;elem[i]&quot;</span>~<span class="hid">op</span>~<span class="str">&quot;value&quot;</span>);
+<a class="br" id="L124" href="#L124">124 </a>    }
+<a class="br" id="L125" href="#L125">125 </a>
+<a class="br" id="L126" href="#L126">126 </a>    <span class="kwrd">static</span> <span class="kwrd">if</span>(<span class="kwrd">__traits</span>(<span class="hid">isIntegral</span>,<span class="hid">ScalarT</span>)) <span class="hid">SDL_Point</span> <span class="hid">toSDL_Point</span>() =&gt; <span class="hid">SDL_Point</span>(<span class="hid">x</span>,<span class="hid">y</span>);
+<a class="br" id="L127" href="#L127">127 </a>    <span class="kwrd">static</span> <span class="kwrd">if</span>(<span class="kwrd">__traits</span>(<span class="hid">isFloating</span>,<span class="hid">ScalarT</span>)) <span class="hid">SDL_FPoint</span> <span class="hid">toSDL_FPoint</span>() =&gt; <span class="hid">SDL_FPoint</span>(<span class="hid">x</span>,<span class="hid">y</span>);
+<a class="br" id="L128" href="#L128">128 </a>
+<a class="br" id="L129" href="#L129">129 </a>    <span class="hid">SDL_Point</span> <span class="hid">opCast</span>(<span class="hid">T</span>)() <span class="kwrd">if</span> (<span class="kwrd">is</span>(<span class="hid">T</span> == <span class="hid">SDL_Point</span>)) =&gt; <span class="hid">toSDL_Point</span>();
+<a class="br" id="L130" href="#L130">130 </a>    <span class="hid">SDL_FPoint</span> <span class="hid">opCast</span>(<span class="hid">T</span>)() <span class="kwrd">if</span> (<span class="kwrd">is</span>(<span class="hid">T</span> == <span class="hid">SDL_FPoint</span>)) =&gt; <span class="hid">toSDL_FPoint</span>();
+<a class="br" id="L131" href="#L131">131 </a>
+<a class="br" id="L132" href="#L132">132 </a>    <span class="type">string</span> <span class="hid">toString</span>(){
+<a class="br" id="L133" href="#L133">133 </a>        <span class="type">string</span> <span class="hid">result</span> = <span class="str">&quot;(&quot;</span>;
+<a class="br" id="L134" href="#L134">134 </a>        <span class="kwrd">for</span>(<span class="type">int</span> <span class="hid">i</span> = <span class="num">0</span>; <span class="hid">i</span> &lt; <span class="hid">ndim</span>-<span class="num">1</span>; <span class="hid">i</span>++) {
+<a class="br" id="L135" href="#L135">135 </a>            <span class="hid">result</span> ~= <span class="hid">to</span>!<span class="type">string</span>(<span class="hid">elem</span>[<span class="hid">i</span>]) ~ <span class="str">&quot;, &quot;</span>;
+<a class="br" id="L136" href="#L136">136 </a>        }
+<a class="br" id="L137" href="#L137">137 </a>        <span class="hid">result</span> ~= <span class="hid">to</span>!<span class="type">string</span>(<span class="hid">elem</span>[<span class="hid">ndim</span>-<span class="num">1</span>]) ~ <span class="str">&quot;)&quot;</span>;
+<a class="br" id="L138" href="#L138">138 </a>        <span class="kwrd">return</span> <span class="hid">result</span>;
+<a class="br" id="L139" href="#L139">139 </a>    }
+<a class="br" id="L140" href="#L140">140 </a>
+<a class="br" id="L141" href="#L141">141 </a>    <span class="hid">ScalarT</span> <span class="hid">dot</span>(<span class="hid">VectorT</span> <span class="hid">rhs</span>) {
+<a class="br" id="L142" href="#L142">142 </a>        <span class="hid">ScalarT</span> <span class="hid">result</span> = <span class="num">0</span>;
+<a class="br" id="L143" href="#L143">143 </a>        <span class="kwrd">for</span>(<span class="type">int</span> <span class="hid">i</span> = <span class="num">0</span>; <span class="hid">i</span> &lt; <span class="hid">ndim</span>; <span class="hid">i</span>++) {
+<a class="br" id="L144" href="#L144">144 </a>            <span class="hid">result</span> += <span class="hid">elem</span>[<span class="hid">i</span>] * <span class="hid">rhs.elem</span>[<span class="hid">i</span>];
+<a class="br" id="L145" href="#L145">145 </a>        }
+<a class="br" id="L146" href="#L146">146 </a>        <span class="kwrd">return</span> <span class="hid">result</span>;
+<a class="br" id="L147" href="#L147">147 </a>    }
+<a class="br" id="L148" href="#L148">148 </a>
+<a class="br" id="L149" href="#L149">149 </a>    <span class="type">double</span> <span class="hid">length_sq</span>() =&gt; <span class="hid">dot</span>(<span class="kwrd">this</span>);
+<a class="br" id="L150" href="#L150">150 </a>
+<a class="br" id="L151" href="#L151">151 </a>    <span class="type">double</span> <span class="hid">length</span>() {
+<a class="br" id="L152" href="#L152">152 </a>        <span class="kwrd">return</span> <span class="hid">sqrt</span>(<span class="hid">length_sq</span>());
+<a class="br" id="L153" href="#L153">153 </a>    }
+<a class="br" id="L154" href="#L154">154 </a>
+<a class="br" id="L155" href="#L155">155 </a>    <span class="hid">VectorT</span> <span class="hid">normalized</span>() {
+<a class="br" id="L156" href="#L156">156 </a>        <span class="kwrd">if</span>(<span class="hid">isClose</span>(<span class="hid">length_sq</span>,<span class="num">0</span>)) {
+<a class="br" id="L157" href="#L157">157 </a>            <span class="kwrd">return</span> <span class="kwrd">this</span>;
+<a class="br" id="L158" href="#L158">158 </a>        }
+<a class="br" id="L159" href="#L159">159 </a>        <span class="kwrd">return</span> <span class="kwrd">this</span> / <span class="hid">length</span>();
+<a class="br" id="L160" href="#L160">160 </a>    }
+<a class="br" id="L161" href="#L161">161 </a>
+<a class="br" id="L162" href="#L162">162 </a>    <span class="hid">ScalarT</span> <span class="hid">max</span>() {
+<a class="br" id="L163" href="#L163">163 </a>        <span class="hid">ScalarT</span> <span class="hid">result</span> = <span class="hid">elem</span>[<span class="num">0</span>];
+<a class="br" id="L164" href="#L164">164 </a>        <span class="kwrd">for</span>(<span class="type">int</span> <span class="hid">i</span> = <span class="num">1</span>; <span class="hid">i</span> &lt; <span class="hid">ndim</span>; <span class="hid">i</span>++) {
+<a class="br" id="L165" href="#L165">165 </a>            <span class="kwrd">if</span>(<span class="hid">elem</span>[<span class="hid">i</span>] &gt; <span class="hid">result</span>) {
+<a class="br" id="L166" href="#L166">166 </a>                <span class="hid">result</span> = <span class="hid">elem</span>[<span class="hid">i</span>];
+<a class="br" id="L167" href="#L167">167 </a>            }
+<a class="br" id="L168" href="#L168">168 </a>        }
+<a class="br" id="L169" href="#L169">169 </a>        <span class="kwrd">return</span> <span class="hid">result</span>;
+<a class="br" id="L170" href="#L170">170 </a>    }
+<a class="br" id="L171" href="#L171">171 </a>
+<a class="br" id="L172" href="#L172">172 </a>    <span class="hid">ScalarT</span> <span class="hid">min</span>() {
+<a class="br" id="L173" href="#L173">173 </a>        <span class="hid">ScalarT</span> <span class="hid">result</span> = <span class="hid">elem</span>[<span class="num">0</span>];
+<a class="br" id="L174" href="#L174">174 </a>        <span class="kwrd">for</span>(<span class="type">int</span> <span class="hid">i</span> = <span class="num">1</span>; <span class="hid">i</span> &lt; <span class="hid">ndim</span>; <span class="hid">i</span>++) {
+<a class="br" id="L175" href="#L175">175 </a>            <span class="kwrd">if</span>(<span class="hid">elem</span>[<span class="hid">i</span>] &lt; <span class="hid">result</span>) {
+<a class="br" id="L176" href="#L176">176 </a>                <span class="hid">result</span> = <span class="hid">elem</span>[<span class="hid">i</span>];
+<a class="br" id="L177" href="#L177">177 </a>            }
+<a class="br" id="L178" href="#L178">178 </a>        }
+<a class="br" id="L179" href="#L179">179 </a>        <span class="kwrd">return</span> <span class="hid">result</span>;
+<a class="br" id="L180" href="#L180">180 </a>    }
+<a class="br" id="L181" href="#L181">181 </a>
+<a class="br" id="L182" href="#L182">182 </a>    <span class="hid">ScalarT</span>[] <span class="hid">toArray</span>() {
+<a class="br" id="L183" href="#L183">183 </a>        <span class="kwrd">return</span> <span class="hid">elem</span>;
+<a class="br" id="L184" href="#L184">184 </a>    }
+<a class="br" id="L185" href="#L185">185 </a>
+<a class="br" id="L186" href="#L186">186 </a>}
+<a class="br" id="L187" href="#L187">187 </a>
+<a class="br" id="L188" href="#L188">188 </a>
+<a class="br" id="L189" href="#L189">189 </a><span class="hid">VecT</span> <a class="hid" title="engine.math.fromAngle" href="engine.math.d.html#L189">fromAngle</a>(<span class="hid">VecT</span>)(<span class="type">double</span> <span class="hid">rad</span>) {
+<a class="br" id="L190" href="#L190">190 </a>    <span class="kwrd">import</span> <span class="hid">std.math</span>;
+<a class="br" id="L191" href="#L191">191 </a>    <span class="kwrd">return</span> <span class="hid">VecT</span>(<span class="hid">cos</span>(<span class="hid">rad</span>), <span class="hid">sin</span>(<span class="hid">rad</span>));
+<a class="br" id="L192" href="#L192">192 </a>}
+<a class="br" id="L193" href="#L193">193 </a>
+<a class="br" id="L194" href="#L194">194 </a>
+<a class="br" id="L195" href="#L195">195 </a>
+<a class="br" id="L196" href="#L196">196 </a>
+<a class="br" id="L197" href="#L197">197 </a><span class="com">// RECT</span>
+<a class="br" id="L198" href="#L198">198 </a>
+<a class="br" id="L199" href="#L199">199 </a><span class="kwrd">struct</span> <a class="hid" title="engine.math.RectType" href="engine.math.d.html#L199">RectType</a>(<span class="hid">ScalarT</span>)
+<a class="br" id="L200" href="#L200">200 </a>
+<a class="br" id="L201" href="#L201">201 </a><span class="kwrd">if</span> (<span class="kwrd">__traits</span>(<span class="hid">isIntegral</span>,<span class="hid">ScalarT</span>) || <span class="kwrd">__traits</span>(<span class="hid">isFloating</span>,<span class="hid">ScalarT</span>)){
+<a class="br" id="L202" href="#L202">202 </a>    <span class="kwrd">alias</span> <span class="hid">RectT</span> = <span class="kwrd">typeof</span>(<span class="kwrd">this</span>);
+<a class="br" id="L203" href="#L203">203 </a>    <span class="kwrd">alias</span> <span class="hid">VectorT</span> = <a class="hid" title="engine.math.VectorType" href="engine.math.d.html#L28">VectorType</a>!(<span class="hid">ScalarT</span>, <span class="num">2</span>);
+<a class="br" id="L204" href="#L204">204 </a>
+<a class="br" id="L205" href="#L205">205 </a>    <span class="kwrd">union</span>{
+<a class="br" id="L206" href="#L206">206 </a>        <span class="kwrd">struct</span>{
+<a class="br" id="L207" href="#L207">207 </a>            <span class="hid">VectorT</span> <span class="hid">position</span> = <span class="hid">VectorT</span>(<span class="num">0</span>,<span class="num">0</span>);
+<a class="br" id="L208" href="#L208">208 </a>            <span class="hid">VectorT</span> <span class="hid">size</span> = <span class="hid">VectorT</span>(<span class="num">0</span>,<span class="num">0</span>);
+<a class="br" id="L209" href="#L209">209 </a>        }
+<a class="br" id="L210" href="#L210">210 </a>        <span class="kwrd">struct</span> {
+<a class="br" id="L211" href="#L211">211 </a>            <span class="hid">ScalarT</span> <span class="hid">x</span>, <span class="hid">y</span>, <span class="hid">w</span>, <span class="hid">h</span>;
+<a class="br" id="L212" href="#L212">212 </a>        }
+<a class="br" id="L213" href="#L213">213 </a>    }
+<a class="br" id="L214" href="#L214">214 </a>    
+<a class="br" id="L215" href="#L215">215 </a>
+<a class="br" id="L216" href="#L216">216 </a>    <span class="hid">RectT</span> <span class="hid">opBinary</span>(<span class="type">string</span> <span class="hid">op</span>)(<span class="kwrd">const</span> <span class="hid">RectT</span> <span class="hid">rhs</span>) <span class="kwrd">const</span> {
+<a class="br" id="L217" href="#L217">217 </a>        <span class="kwrd">static</span> <span class="kwrd">if</span>(<span class="hid">op</span> == <span class="str">&quot;+&quot;</span>) { <span class="kwrd">return</span> <span class="hid">RectT</span>(<span class="kwrd">this</span>.<span class="hid">position</span>+<span class="hid">rhs.position</span>, <span class="kwrd">this</span>.<span class="hid">size</span>+<span class="hid">rhs.size</span>); }
+<a class="br" id="L218" href="#L218">218 </a>        <span class="kwrd">else</span> <span class="kwrd">static</span> <span class="kwrd">if</span>(<span class="hid">op</span> == <span class="str">&quot;-&quot;</span>) { <span class="kwrd">return</span> <span class="hid">RectT</span>(<span class="kwrd">this</span>.<span class="hid">position</span>-<span class="hid">rhs.position</span>, <span class="kwrd">this</span>.<span class="hid">size</span>-<span class="hid">rhs.size</span>); }
+<a class="br" id="L219" href="#L219">219 </a>        <span class="kwrd">else</span> <span class="kwrd">static</span> <span class="kwrd">if</span>(<span class="hid">op</span> == <span class="str">&quot;*&quot;</span>) { <span class="kwrd">return</span> <span class="hid">RectT</span>(<span class="kwrd">this</span>.<span class="hid">position</span>*<span class="hid">rhs.position</span>, <span class="kwrd">this</span>.<span class="hid">size</span>*<span class="hid">rhs.size</span>); }
+<a class="br" id="L220" href="#L220">220 </a>        <span class="kwrd">else</span> <span class="kwrd">static</span> <span class="kwrd">if</span>(<span class="hid">op</span> == <span class="str">&quot;/&quot;</span>) { <span class="kwrd">return</span> <span class="hid">RectT</span>(<span class="kwrd">this</span>.<span class="hid">position</span>/<span class="hid">rhs.position</span>, <span class="kwrd">this</span>.<span class="hid">size</span>/<span class="hid">rhs.size</span>); }
+<a class="br" id="L221" href="#L221">221 </a>    }
+<a class="br" id="L222" href="#L222">222 </a>
+<a class="br" id="L223" href="#L223">223 </a>    <span class="hid">RectT</span> <span class="hid">opBinary</span>(<span class="type">string</span> <span class="hid">op</span>)(<span class="kwrd">const</span> <span class="type">double</span> <span class="hid">rhs</span>) <span class="kwrd">const</span> {
+<a class="br" id="L224" href="#L224">224 </a>        <span class="kwrd">static</span> <span class="kwrd">if</span>(<span class="hid">op</span> == <span class="str">&quot;*&quot;</span>) { <span class="kwrd">return</span> <span class="hid">RectT</span>(<span class="kwrd">this</span>.<span class="hid">position</span>*<span class="hid">rhs</span>, <span class="kwrd">this</span>.<span class="hid">size</span>*<span class="hid">rhs</span>); }
+<a class="br" id="L225" href="#L225">225 </a>        <span class="kwrd">else</span> <span class="kwrd">static</span> <span class="kwrd">if</span>(<span class="hid">op</span> == <span class="str">&quot;/&quot;</span>) { <span class="kwrd">return</span> <span class="hid">RectT</span>(<span class="kwrd">this</span>.<span class="hid">position</span>/<span class="hid">rhs</span>, <span class="kwrd">this</span>.<span class="hid">size</span>/<span class="hid">rhs</span>); }
+<a class="br" id="L226" href="#L226">226 </a>    }
+<a class="br" id="L227" href="#L227">227 </a>
+<a class="br" id="L228" href="#L228">228 </a>    <span class="hid">RectT</span> <span class="hid">opUnary</span>(<span class="type">string</span> <span class="hid">op</span>)() <span class="kwrd">if</span> (<span class="hid">op</span> == <span class="str">&quot;-&quot;</span>)
+<a class="br" id="L229" href="#L229">229 </a>    {
+<a class="br" id="L230" href="#L230">230 </a>        <span class="kwrd">return</span> <span class="hid">RectT</span>(-<span class="kwrd">this</span>.<span class="hid">position</span>, -<span class="kwrd">this</span>.<span class="hid">size</span>);
+<a class="br" id="L231" href="#L231">231 </a>    }
+<a class="br" id="L232" href="#L232">232 </a>
+<a class="br" id="L233" href="#L233">233 </a>    <span class="type">void</span> <span class="hid">opOpAssign</span>(<span class="type">string</span> <span class="hid">op</span>, <span class="hid">T</span>)(<span class="hid">T</span> <span class="hid">rhs</span>) {
+<a class="br" id="L234" href="#L234">234 </a>        <span class="kwrd">this</span> = <span class="kwrd">mixin</span>(<span class="str">&quot;this&quot;</span>~<span class="hid">op</span>~<span class="str">&quot;rhs&quot;</span>);
+<a class="br" id="L235" href="#L235">235 </a>    }
+<a class="br" id="L236" href="#L236">236 </a>
+<a class="br" id="L237" href="#L237">237 </a>
+<a class="br" id="L238" href="#L238">238 </a>    <span class="kwrd">this</span>(<span class="hid">VectorT</span> <span class="hid">position</span>, <span class="hid">VectorT</span> <span class="hid">size</span>){
+<a class="br" id="L239" href="#L239">239 </a>        <span class="kwrd">this</span>.<span class="hid">position</span> = <span class="hid">position</span>;
+<a class="br" id="L240" href="#L240">240 </a>        <span class="kwrd">this</span>.<span class="hid">size</span> = <span class="hid">size</span>;
+<a class="br" id="L241" href="#L241">241 </a>    }
+<a class="br" id="L242" href="#L242">242 </a>
+<a class="br" id="L243" href="#L243">243 </a>    <span class="kwrd">this</span>(<span class="hid">ScalarT</span> <span class="hid">x</span>, <span class="hid">ScalarT</span> <span class="hid">y</span>, <span class="hid">ScalarT</span> <span class="hid">w</span>, <span class="hid">ScalarT</span> <span class="hid">h</span>) {
+<a class="br" id="L244" href="#L244">244 </a>        <span class="kwrd">this</span>.<span class="hid">x</span> = <span class="hid">x</span>;
+<a class="br" id="L245" href="#L245">245 </a>        <span class="kwrd">this</span>.<span class="hid">y</span> = <span class="hid">y</span>;
+<a class="br" id="L246" href="#L246">246 </a>        <span class="kwrd">this</span>.<span class="hid">w</span> = <span class="hid">w</span>;
+<a class="br" id="L247" href="#L247">247 </a>        <span class="kwrd">this</span>.<span class="hid">h</span> = <span class="hid">h</span>;
+<a class="br" id="L248" href="#L248">248 </a>    }
+<a class="br" id="L249" href="#L249">249 </a>
+<a class="br" id="L250" href="#L250">250 </a>    <span class="hid">SDL_FRect</span> <span class="hid">opCast</span>(<span class="hid">T</span>)() <span class="kwrd">if</span> (<span class="kwrd">is</span>(<span class="hid">T</span> == <span class="hid">SDL_FRect</span>)) {
+<a class="br" id="L251" href="#L251">251 </a>        <span class="kwrd">return</span> <span class="hid">SDL_FRect</span>(<span class="hid">x</span>, <span class="hid">y</span>, <span class="hid">w</span>, <span class="hid">h</span>);
+<a class="br" id="L252" href="#L252">252 </a>    }
+<a class="br" id="L253" href="#L253">253 </a>
+<a class="br" id="L254" href="#L254">254 </a>    <span class="hid">SDL_Rect</span> <span class="hid">opCast</span>(<span class="hid">T</span>)() <span class="kwrd">if</span> (<span class="kwrd">is</span>(<span class="hid">T</span> == <span class="hid">SDL_Rect</span>)) {
+<a class="br" id="L255" href="#L255">255 </a>        <span class="kwrd">return</span> <span class="hid">SDL_Rect</span>(<span class="hid">x</span>, <span class="hid">y</span>, <span class="hid">w</span>, <span class="hid">h</span>);
+<a class="br" id="L256" href="#L256">256 </a>    }
+<a class="br" id="L257" href="#L257">257 </a>
+<a class="br" id="L258" href="#L258">258 </a>}
+<a class="br" id="L259" href="#L259">259 </a>
+<a class="br" id="L260" href="#L260">260 </a>
+<a class="br" id="L261" href="#L261">261 </a>
+<a class="br" id="L262" href="#L262">262 </a>
+<a class="br" id="L263" href="#L263">263 </a><span class="com">// SQUARE MATRIX</span>
+<a class="br" id="L264" href="#L264">264 </a>
+<a class="br" id="L265" href="#L265">265 </a><span class="kwrd">struct</span> <a class="hid" title="engine.math.MatrixType" href="engine.math.d.html#L265">MatrixType</a>(<span class="hid">ScalarT</span>, <span class="type">int</span> <span class="hid">nCols</span>, <span class="type">int</span> <span class="hid">nRows</span>)
+<a class="br" id="L266" href="#L266">266 </a><span class="kwrd">if</span>(<span class="hid">nCols</span> &gt; <span class="num">0</span> &amp;&amp; <span class="hid">nRows</span> &gt; <span class="num">0</span> &amp;&amp; (<span class="kwrd">__traits</span>(<span class="hid">isIntegral</span>,<span class="hid">ScalarT</span>) || <span class="kwrd">__traits</span>(<span class="hid">isFloating</span>,<span class="hid">ScalarT</span>))){
+<a class="br" id="L267" href="#L267">267 </a>
+<a class="br" id="L268" href="#L268">268 </a>
+<a class="br" id="L269" href="#L269">269 </a>    <span class="kwrd">alias</span> <span class="hid">MatrixT</span> = <span class="kwrd">typeof</span>(<span class="kwrd">this</span>);
+<a class="br" id="L270" href="#L270">270 </a>    <span class="kwrd">alias</span> <span class="hid">RowVecT</span> = <a class="hid" title="engine.math.VectorType" href="engine.math.d.html#L28">VectorType</a>!(<span class="hid">ScalarT</span>, <span class="hid">nCols</span>);
+<a class="br" id="L271" href="#L271">271 </a>    <span class="kwrd">alias</span> <span class="hid">ColVecT</span> = <a class="hid" title="engine.math.VectorType" href="engine.math.d.html#L28">VectorType</a>!(<span class="hid">ScalarT</span>, <span class="hid">nRows</span>);
+<a class="br" id="L272" href="#L272">272 </a>
+<a class="br" id="L273" href="#L273">273 </a>    <span class="kwrd">union</span> {
+<a class="br" id="L274" href="#L274">274 </a>        <span class="kwrd">struct</span>{
+<a class="br" id="L275" href="#L275">275 </a>            <span class="hid">ScalarT</span>[<span class="hid">nRows</span>*<span class="hid">nCols</span>] <span class="hid">elem</span> = <span class="num">0</span>;
+<a class="br" id="L276" href="#L276">276 </a>        }
+<a class="br" id="L277" href="#L277">277 </a>        <span class="kwrd">struct</span>{
+<a class="br" id="L278" href="#L278">278 </a>            <span class="hid">RowVecT</span>[<span class="hid">nRows</span>] <span class="hid">rows</span>;
+<a class="br" id="L279" href="#L279">279 </a>        }
+<a class="br" id="L280" href="#L280">280 </a>    }
+<a class="br" id="L281" href="#L281">281 </a>
+<a class="br" id="L282" href="#L282">282 </a>
+<a class="br" id="L283" href="#L283">283 </a>    <span class="kwrd">this</span>(<span class="hid">ScalarT</span>[<span class="hid">nRows</span>*<span class="hid">nCols</span>] <span class="hid">pElem</span> ...) {
+<a class="br" id="L284" href="#L284">284 </a>        <span class="hid">elem</span> = <span class="hid">pElem</span>;
+<a class="br" id="L285" href="#L285">285 </a>    }
+<a class="br" id="L286" href="#L286">286 </a>
+<a class="br" id="L287" href="#L287">287 </a>
+<a class="br" id="L288" href="#L288">288 </a>    <span class="hid">MatrixT</span> <span class="hid">opBinary</span>(<span class="type">string</span> <span class="hid">op</span>)(<span class="kwrd">const</span> <span class="hid">MatrixT</span> <span class="hid">rhs</span>) <span class="kwrd">const</span>
+<a class="br" id="L289" href="#L289">289 </a>    <span class="kwrd">if</span> (
+<a class="br" id="L290" href="#L290">290 </a>        (<span class="hid">op</span> == <span class="str">&quot;+&quot;</span> || <span class="hid">op</span> == <span class="str">&quot;-&quot;</span>)
+<a class="br" id="L291" href="#L291">291 </a>    ) {
+<a class="br" id="L292" href="#L292">292 </a>        <span class="hid">MatrixT</span> <span class="hid">result</span> = <span class="hid">MatrixT</span>();
+<a class="br" id="L293" href="#L293">293 </a>        <span class="kwrd">for</span>(<span class="type">int</span> <span class="hid">i</span> = <span class="num">0</span>; <span class="hid">i</span> &lt; <span class="hid">nRows</span>*<span class="hid">nCols</span>; <span class="hid">i</span>++) {
+<a class="br" id="L294" href="#L294">294 </a>            <span class="hid">result.elem</span>[<span class="hid">i</span>] = <span class="kwrd">mixin</span>(<span class="str">&quot;elem[i]&quot;</span> ~ <span class="hid">op</span> ~ <span class="str">&quot;rhs.elem[i]&quot;</span>);
+<a class="br" id="L295" href="#L295">295 </a>        }
+<a class="br" id="L296" href="#L296">296 </a>        <span class="kwrd">return</span> <span class="hid">result</span>;
+<a class="br" id="L297" href="#L297">297 </a>    }
+<a class="br" id="L298" href="#L298">298 </a>
+<a class="br" id="L299" href="#L299">299 </a>    <span class="hid">MatrixT</span> <span class="hid">opBinaryRight</span>(<span class="type">string</span> <span class="hid">op</span>)(<span class="kwrd">const</span> <span class="hid">MatrixT</span> <span class="hid">lhs</span>) <span class="kwrd">const</span> {
+<a class="br" id="L300" href="#L300">300 </a>        <span class="kwrd">return</span> <span class="hid">lhs.opBinary</span>!(<span class="hid">op</span>)(<span class="kwrd">this</span>);
+<a class="br" id="L301" href="#L301">301 </a>    }
+<a class="br" id="L302" href="#L302">302 </a>
+<a class="br" id="L303" href="#L303">303 </a>    <span class="hid">MatrixT</span> <span class="hid">opBinary</span>(<span class="type">string</span> <span class="hid">op</span>)(<span class="kwrd">const</span> <span class="type">double</span> <span class="hid">rhs</span>) <span class="kwrd">const</span> {
+<a class="br" id="L304" href="#L304">304 </a>        <span class="hid">MatrixT</span> <span class="hid">result</span> = <span class="hid">MatrixT</span>();
+<a class="br" id="L305" href="#L305">305 </a>        <span class="kwrd">for</span>(<span class="type">int</span> <span class="hid">i</span> = <span class="num">0</span>; <span class="hid">i</span> &lt; <span class="hid">nRows</span>*<span class="hid">nCols</span>; <span class="hid">i</span>++) {
+<a class="br" id="L306" href="#L306">306 </a>            <span class="hid">result.elem</span>[<span class="hid">i</span>] = <span class="kwrd">mixin</span>(<span class="str">&quot;cast(ScalarT)(elem[i]&quot;</span> ~ <span class="hid">op</span> ~ <span class="str">&quot;cast(ScalarT)rhs)&quot;</span>);
+<a class="br" id="L307" href="#L307">307 </a>        }
+<a class="br" id="L308" href="#L308">308 </a>        <span class="kwrd">return</span> <span class="hid">result</span>;
+<a class="br" id="L309" href="#L309">309 </a>    }
+<a class="br" id="L310" href="#L310">310 </a>
+<a class="br" id="L311" href="#L311">311 </a>    <span class="hid">MatrixT</span> <span class="hid">opBinaryRight</span>(<span class="type">string</span> <span class="hid">op</span>)(<span class="kwrd">const</span> <span class="type">double</span> <span class="hid">lhs</span>) <span class="kwrd">const</span> {
+<a class="br" id="L312" href="#L312">312 </a>        <span class="kwrd">return</span> <span class="hid">opBinary</span>!(<span class="hid">op</span>)(<span class="hid">lhs</span>);
+<a class="br" id="L313" href="#L313">313 </a>    }
+<a class="br" id="L314" href="#L314">314 </a>    <span class="hid">ScalarT</span> <span class="hid">opIndex</span>(<span class="hid">size_t</span> <span class="hid">y</span>, <span class="hid">size_t</span> <span class="hid">x</span>) <span class="kwrd">const</span> {
+<a class="br" id="L315" href="#L315">315 </a>        <span class="kwrd">assert</span>(<span class="hid">x</span>&gt;=<span class="num">0</span> &amp;&amp; <span class="hid">y</span>&gt;=<span class="num">0</span> &amp;&amp; <span class="hid">x</span> &lt; <span class="hid">nCols</span> &amp;&amp; <span class="hid">y</span> &lt; <span class="hid">nRows</span>);
+<a class="br" id="L316" href="#L316">316 </a>        <span class="kwrd">return</span> <span class="hid">rows</span>[<span class="hid">y</span>][<span class="hid">x</span>];
+<a class="br" id="L317" href="#L317">317 </a>    }
+<a class="br" id="L318" href="#L318">318 </a>
+<a class="br" id="L319" href="#L319">319 </a>    <span class="type">void</span> <span class="hid">opOpAssign</span>(<span class="type">string</span> <span class="hid">op</span>, <span class="hid">T</span>)(<span class="hid">T</span> <span class="hid">value</span>){
+<a class="br" id="L320" href="#L320">320 </a>        <span class="kwrd">this</span> = <span class="kwrd">mixin</span>(<span class="str">&quot;this&quot;</span>~<span class="hid">op</span>~<span class="str">&quot;value&quot;</span>);
+<a class="br" id="L321" href="#L321">321 </a>    }
+<a class="br" id="L322" href="#L322">322 </a>
+<a class="br" id="L323" href="#L323">323 </a>    <span class="type">void</span> <span class="hid">opIndexAssign</span>(<span class="hid">ScalarT</span> <span class="hid">value</span>, <span class="hid">size_t</span> <span class="hid">y</span>, <span class="hid">size_t</span> <span class="hid">x</span>){
+<a class="br" id="L324" href="#L324">324 </a>        <span class="kwrd">assert</span>(<span class="hid">x</span>&gt;=<span class="num">0</span> &amp;&amp; <span class="hid">y</span>&gt;=<span class="num">0</span> &amp;&amp; <span class="hid">x</span> &lt; <span class="hid">nCols</span> &amp;&amp; <span class="hid">y</span> &lt; <span class="hid">nRows</span>);
+<a class="br" id="L325" href="#L325">325 </a>        <span class="hid">elem</span>[<span class="hid">y</span>*<span class="hid">nRows</span>+<span class="hid">x</span>] = <span class="hid">value</span>;
+<a class="br" id="L326" href="#L326">326 </a>    }
+<a class="br" id="L327" href="#L327">327 </a>    <span class="com">// void opIndexAssign(RowVecT value, size_t x, size_t y){   </span>
+<a class="br" id="L328" href="#L328">328 </a>    <span class="com">//     rows[x*y] = value;</span>
+<a class="br" id="L329" href="#L329">329 </a>    <span class="com">// }</span>
+<a class="br" id="L330" href="#L330">330 </a>
+<a class="br" id="L331" href="#L331">331 </a>    <span class="type">void</span> <span class="hid">opIndexOpAssign</span>(<span class="type">string</span> <span class="hid">op</span>, <span class="hid">T</span>)(<span class="hid">T</span> <span class="hid">value</span>, <span class="hid">size_t</span> <span class="hid">y</span>, <span class="hid">size_t</span> <span class="hid">x</span>){
+<a class="br" id="L332" href="#L332">332 </a>        <span class="kwrd">assert</span>(<span class="hid">x</span>&gt;=<span class="num">0</span> &amp;&amp; <span class="hid">y</span>&gt;=<span class="num">0</span> &amp;&amp; <span class="hid">x</span> &lt; <span class="hid">nCols</span> &amp;&amp; <span class="hid">y</span> &lt; <span class="hid">nRows</span>);
+<a class="br" id="L333" href="#L333">333 </a>        <span class="hid">elem</span>[<span class="hid">y</span>*<span class="hid">nRows</span>+<span class="hid">x</span>] = <span class="kwrd">mixin</span>(<span class="str">&quot;elem[y*nRows+x]&quot;</span>~<span class="hid">op</span>~<span class="str">&quot;value&quot;</span>);
+<a class="br" id="L334" href="#L334">334 </a>    }
+<a class="br" id="L335" href="#L335">335 </a>
+<a class="br" id="L336" href="#L336">336 </a>    <a class="hid" title="engine.math.MatrixType" href="engine.math.d.html#L265">MatrixType</a>!(<span class="hid">ScalarT</span>, <span class="hid">nCols</span>, <span class="hid">rhsNRows</span>) <span class="hid">opBinary</span>(<span class="type">string</span> <span class="hid">op</span>, <span class="type">int</span> <span class="hid">rhsNRows</span>)(<span class="kwrd">const</span> <a class="hid" title="engine.math.MatrixType" href="engine.math.d.html#L265">MatrixType</a>!(<span class="hid">ScalarT</span>, <span class="hid">nRows</span>, <span class="hid">rhsNRows</span>) <span class="hid">rhs</span>) <span class="kwrd">const</span>
+<a class="br" id="L337" href="#L337">337 </a>    <span class="kwrd">if</span> (
+<a class="br" id="L338" href="#L338">338 </a>        (<span class="hid">op</span> == <span class="str">&quot;*&quot;</span>)
+<a class="br" id="L339" href="#L339">339 </a>    ){
+<a class="br" id="L340" href="#L340">340 </a>        <a class="hid" title="engine.math.MatrixType" href="engine.math.d.html#L265">MatrixType</a>!(<span class="hid">ScalarT</span>, <span class="hid">nCols</span>, <span class="hid">rhsNRows</span>) <span class="hid">result</span> = <a class="hid" title="engine.math.MatrixType" href="engine.math.d.html#L265">MatrixType</a>!(<span class="hid">ScalarT</span>, <span class="hid">nCols</span>, <span class="hid">rhsNRows</span>)();
+<a class="br" id="L341" href="#L341">341 </a>        <span class="kwrd">for</span>(<span class="type">int</span> <span class="hid">x</span> = <span class="num">0</span>; <span class="hid">x</span> &lt; <span class="hid">nCols</span>; <span class="hid">x</span>++) {
+<a class="br" id="L342" href="#L342">342 </a>            <span class="kwrd">for</span>(<span class="type">int</span> <span class="hid">y</span> = <span class="num">0</span>; <span class="hid">y</span> &lt; <span class="hid">rhsNRows</span>; <span class="hid">y</span>++){
+<a class="br" id="L343" href="#L343">343 </a>                <span class="hid">result</span>[<span class="hid">y</span>,<span class="hid">x</span>] = <span class="num">0</span>;
+<a class="br" id="L344" href="#L344">344 </a>                <span class="kwrd">for</span>(<span class="type">int</span> <span class="hid">k</span> = <span class="num">0</span>; <span class="hid">k</span> &lt; <span class="hid">nRows</span>; <span class="hid">k</span>++) {
+<a class="br" id="L345" href="#L345">345 </a>                    <span class="hid">result</span>[<span class="hid">y</span>,<span class="hid">x</span>] += <span class="kwrd">this</span>[<span class="hid">y</span>,<span class="hid">k</span>]*<span class="hid">rhs</span>[<span class="hid">k</span>,<span class="hid">x</span>];
+<a class="br" id="L346" href="#L346">346 </a>                }
+<a class="br" id="L347" href="#L347">347 </a>            }
+<a class="br" id="L348" href="#L348">348 </a>        }
+<a class="br" id="L349" href="#L349">349 </a>        <span class="kwrd">return</span> <span class="hid">result</span>;
+<a class="br" id="L350" href="#L350">350 </a>    }
+<a class="br" id="L351" href="#L351">351 </a>
+<a class="br" id="L352" href="#L352">352 </a>    
+<a class="br" id="L353" href="#L353">353 </a>    <span class="type">string</span> <span class="hid">toString</span>(){
+<a class="br" id="L354" href="#L354">354 </a>        <span class="type">string</span> <span class="hid">result</span> = <span class="str">&quot;[&quot;</span>;
+<a class="br" id="L355" href="#L355">355 </a>        <span class="kwrd">for</span>(<span class="type">int</span> <span class="hid">x</span> = <span class="num">0</span>; <span class="hid">x</span> &lt; <span class="hid">nRows</span>-<span class="num">1</span>; <span class="hid">x</span>++) {
+<a class="br" id="L356" href="#L356">356 </a>            <span class="hid">result</span> ~= <span class="hid">to</span>!<span class="type">string</span>(<span class="hid">rows</span>[<span class="hid">x</span>]) ~ <span class="str">&quot;, &quot;</span>;
+<a class="br" id="L357" href="#L357">357 </a>        }
+<a class="br" id="L358" href="#L358">358 </a>        <span class="hid">result</span> ~= <span class="hid">to</span>!<span class="type">string</span>(<span class="hid">rows</span>[<span class="hid">nRows</span>-<span class="num">1</span>]) ~ <span class="str">&quot;]&quot;</span>;
+<a class="br" id="L359" href="#L359">359 </a>        <span class="kwrd">return</span> <span class="hid">result</span>;
+<a class="br" id="L360" href="#L360">360 </a>    }
+<a class="br" id="L361" href="#L361">361 </a>    
+<a class="br" id="L362" href="#L362">362 </a>}
+<a class="br" id="L363" href="#L363">363 </a>
+<a class="br" id="L364" href="#L364">364 </a><span class="kwrd">unittest</span>{
+<a class="br" id="L365" href="#L365">365 </a>    <a class="hid" title="engine.math.Vector2" href="engine.math.d.html#L10">Vector2</a> <span class="hid">a</span> = <a class="hid" title="engine.math.Vector2" href="engine.math.d.html#L10">Vector2</a>(<span class="num">1</span>,<span class="num">2</span>);
+<a class="br" id="L366" href="#L366">366 </a>    <a class="hid" title="engine.math.Mat3" href="engine.math.d.html#L22">Mat3</a> <span class="hid">m</span> = <a class="hid" title="engine.math.Mat3" href="engine.math.d.html#L22">Mat3</a>(
+<a class="br" id="L367" href="#L367">367 </a>        <span class="num">1</span>,<span class="num">0</span>,<span class="num">1</span>,
+<a class="br" id="L368" href="#L368">368 </a>        <span class="num">0</span>,<span class="num">1</span>,<span class="num">4</span>,
+<a class="br" id="L369" href="#L369">369 </a>        <span class="num">0</span>,<span class="num">0</span>,<span class="num">1</span>
+<a class="br" id="L370" href="#L370">370 </a>    );
+<a class="br" id="L371" href="#L371">371 </a>    <a class="hid" title="engine.math.Mat3" href="engine.math.d.html#L22">Mat3</a> <span class="hid">move_right</span> = <a class="hid" title="engine.math.Mat3" href="engine.math.d.html#L22">Mat3</a>(
+<a class="br" id="L372" href="#L372">372 </a>        <span class="num">1</span>,<span class="num">0</span>,<span class="num">4</span>,
+<a class="br" id="L373" href="#L373">373 </a>        <span class="num">0</span>,<span class="num">1</span>,<span class="num">0</span>,
+<a class="br" id="L374" href="#L374">374 </a>        <span class="num">0</span>,<span class="num">0</span>,<span class="num">1</span>
+<a class="br" id="L375" href="#L375">375 </a>    );
+<a class="br" id="L376" href="#L376">376 </a>    <a class="hid" title="engine.math.Mat3" href="engine.math.d.html#L22">Mat3</a> <span class="hid">scale_from_origin</span> = <a class="hid" title="engine.math.Mat3" href="engine.math.d.html#L22">Mat3</a>(
+<a class="br" id="L377" href="#L377">377 </a>        <span class="num">2</span>,<span class="num">0</span>,<span class="num">0</span>,
+<a class="br" id="L378" href="#L378">378 </a>        <span class="num">0</span>,<span class="num">2</span>,<span class="num">0</span>,
+<a class="br" id="L379" href="#L379">379 </a>        <span class="num">0</span>,<span class="num">0</span>,<span class="num">1</span>
+<a class="br" id="L380" href="#L380">380 </a>    );
+<a class="br" id="L381" href="#L381">381 </a>    <span class="hid">writeln</span>(<span class="hid">m</span>);
+<a class="br" id="L382" href="#L382">382 </a>    <span class="hid">writeln</span>(<span class="hid">move_right</span>*<span class="hid">m</span>);
+<a class="br" id="L383" href="#L383">383 </a>    <span class="hid">writeln</span>(<span class="hid">scale_from_origin</span>*<span class="hid">m</span>);
+<a class="br" id="L384" href="#L384">384 </a>    <span class="kwrd">assert</span>(<span class="hid">m</span>[<span class="num">0</span>,<span class="num">1</span>] == <span class="num">0</span>);
+<a class="br" id="L385" href="#L385">385 </a>}
+<a class="br" id="L386" href="#L386">386 </a>
+<a class="br" id="L387" href="#L387">387 </a><span class="type">bool</span> <a class="hid" title="engine.math.PointInRect" href="engine.math.d.html#L397">PointInRect</a>(<a class="hid" title="engine.math.Vector2" href="engine.math.d.html#L10">Vector2</a> <span class="hid">pos</span>, <a class="hid" title="engine.math.Rect" href="engine.math.d.html#L18">Rect</a> <span class="hid">rect</span>) {
+<a class="br" id="L388" href="#L388">388 </a>    <span class="hid">SDL_FPoint</span> <span class="hid">sdlPoint</span> = <span class="kwrd">cast</span>(<span class="hid">SDL_FPoint</span>)<span class="hid">pos</span>;
+<a class="br" id="L389" href="#L389">389 </a>    <span class="hid">SDL_FRect</span> <span class="hid">sdlRect</span> = <span class="kwrd">cast</span>(<span class="hid">SDL_FRect</span>)<span class="hid">rect</span>;
+<a class="br" id="L390" href="#L390">390 </a>
+<a class="br" id="L391" href="#L391">391 </a>    <span class="kwrd">return</span> <span class="hid">SDL_PointInRectFloat</span>(
+<a class="br" id="L392" href="#L392">392 </a>        &amp;<span class="hid">sdlPoint</span>,
+<a class="br" id="L393" href="#L393">393 </a>        &amp;<span class="hid">sdlRect</span>
+<a class="br" id="L394" href="#L394">394 </a>    );
+<a class="br" id="L395" href="#L395">395 </a>}
+<a class="br" id="L396" href="#L396">396 </a>
+<a class="br" id="L397" href="#L397">397 </a><span class="type">bool</span> <a class="hid" title="engine.math.PointInRect" href="engine.math.d.html#L397">PointInRect</a>(<a class="hid" title="engine.math.Vector2i" href="engine.math.d.html#L11">Vector2i</a> <span class="hid">pos</span>, <a class="hid" title="engine.math.Recti" href="engine.math.d.html#L19">Recti</a> <span class="hid">rect</span>) {
+<a class="br" id="L398" href="#L398">398 </a>    <span class="hid">SDL_Point</span> <span class="hid">sdlPoint</span> = <span class="kwrd">cast</span>(<span class="hid">SDL_Point</span>)<span class="hid">pos</span>;
+<a class="br" id="L399" href="#L399">399 </a>    <span class="hid">SDL_Rect</span> <span class="hid">sdlRect</span> = <span class="kwrd">cast</span>(<span class="hid">SDL_Rect</span>)<span class="hid">rect</span>;
+<a class="br" id="L400" href="#L400">400 </a>    <span class="kwrd">return</span> <span class="hid">SDL_PointInRect</span>(
+<a class="br" id="L401" href="#L401">401 </a>        &amp;<span class="hid">sdlPoint</span>,
+<a class="br" id="L402" href="#L402">402 </a>        &amp;<span class="hid">sdlRect</span>
+<a class="br" id="L403" href="#L403">403 </a>    );
+<a class="br" id="L404" href="#L404">404 </a>}</pre></div>
+		<div id="page-nav">
+		<div id="source-navigation"><div class="list-holder"><ul><li><a href="#L1">engine.math</a><ul><li><a href="#L3">std.stdio</a></li><li><a href="#L3">std.math</a></li><li><a href="#L3">std.conv</a></li><li><a href="#L4">bindbc.sdl</a></li><li><a href="#L10">Vector2</a></li><li><a href="#L11">Vector2i</a></li><li><a href="#L12">Vector3</a></li><li><a href="#L13">Vector3i</a></li><li><a href="#L14">Vector4</a></li><li><a href="#L15">Vector4i</a></li><li><a href="#L16">Color</a></li><li><a href="#L18">Rect</a></li><li><a href="#L19">Recti</a></li><li><a href="#L21">Mat2</a></li><li><a href="#L22">Mat3</a></li><li><a href="#L28">VectorType</a><ul><li><a href="#L31">VectorT</a></li><li><a href="#L33">__anonymous</a><ul><li><a href="#L34">__anonymous</a><ul><li><a href="#L35">elem</a></li></ul></li><li><a href="#L37">__anonymous</a><ul><li><a href="#L38">x</a></li><li><a href="#L39">y</a></li><li><a href="#L40">z</a></li><li><a href="#L41">w</a></li></ul></li><li><a href="#L43">__anonymous</a><ul><li><a href="#L44">r</a></li><li><a href="#L45">g</a></li><li><a href="#L46">b</a></li><li><a href="#L47">a</a></li></ul></li><li><a href="#L49">__anonymous</a><ul><li><a href="#L50">s</a></li><li><a href="#L51">t</a></li><li><a href="#L52">p</a></li><li><a href="#L53">q</a></li></ul></li></ul></li><li><a href="#L59">this</a></li><li><a href="#L63">this</a></li><li><a href="#L70">opBinary</a></li><li><a href="#L78">opBinaryRight</a></li><li><a href="#L86">opBinary</a></li><li><a href="#L94">opBinaryRight</a></li><li><a href="#L102">opUnary</a></li><li><a href="#L110">opIndex</a></li><li><a href="#L114">opOpAssign</a></li><li><a href="#L118">opIndexAssign</a></li><li><a href="#L122">opIndexOpAssign</a></li><li><a href="#L126">toSDL_Point</a></li><li><a href="#L127">toSDL_FPoint</a></li><li><a href="#L129">opCast</a></li><li><a href="#L130">opCast</a></li><li><a href="#L132">toString</a></li><li><a href="#L141">dot</a></li><li><a href="#L149">length_sq</a></li><li><a href="#L151">length</a></li><li><a href="#L155">normalized</a></li><li><a href="#L162">max</a></li><li><a href="#L172">min</a></li><li><a href="#L182">toArray</a></li></ul></li><li><a href="#L189">fromAngle</a></li><li><a href="#L199">RectType</a><ul><li><a href="#L202">RectT</a></li><li><a href="#L203">VectorT</a></li><li><a href="#L205">__anonymous</a><ul><li><a href="#L206">__anonymous</a><ul><li><a href="#L207">position</a></li><li><a href="#L208">size</a></li></ul></li><li><a href="#L210">__anonymous</a><ul><li><a href="#L211">x</a></li><li><a href="#L211">y</a></li><li><a href="#L211">w</a></li><li><a href="#L211">h</a></li></ul></li></ul></li><li><a href="#L216">opBinary</a></li><li><a href="#L223">opBinary</a></li><li><a href="#L228">opUnary</a></li><li><a href="#L233">opOpAssign</a></li><li><a href="#L238">this</a></li><li><a href="#L243">this</a></li><li><a href="#L250">opCast</a></li><li><a href="#L254">opCast</a></li></ul></li><li><a href="#L265">MatrixType</a><ul><li><a href="#L269">MatrixT</a></li><li><a href="#L270">RowVecT</a></li><li><a href="#L271">ColVecT</a></li><li><a href="#L273">__anonymous</a><ul><li><a href="#L274">__anonymous</a><ul><li><a href="#L275">elem</a></li></ul></li><li><a href="#L277">__anonymous</a><ul><li><a href="#L278">rows</a></li></ul></li></ul></li><li><a href="#L283">this</a></li><li><a href="#L288">opBinary</a></li><li><a href="#L299">opBinaryRight</a></li><li><a href="#L303">opBinary</a></li><li><a href="#L311">opBinaryRight</a></li><li><a href="#L314">opIndex</a></li><li><a href="#L319">opOpAssign</a></li><li><a href="#L323">opIndexAssign</a></li><li><a href="#L331">opIndexOpAssign</a></li><li><a href="#L336">opBinary</a></li><li><a href="#L353">toString</a></li></ul></li><li><a href="#L387">PointInRect</a></li><li><a href="#L397">PointInRect</a></li></ul></li></ul></div></div></div>
+	</div>
+	<div id="page-footer">Page generated by <a href="https://github.com/adamdruppe/adrdox">adrdox</a></div>
+</body>
+</html>

@@ -1,0 +1,858 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+        <title>engine.pieces source code</title>
+	<meta charset="utf-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1" />
+        <link rel="stylesheet" href="../style.css" />
+        <script type="text/javascript" src="../script.js"></script>
+
+	
+	<link rel="prefetch" href="../search-results.html" />
+</head>
+<body>
+	<div id="page-header">
+		<div id="logotype">
+		<span>Documentation</span>
+		<nav>
+			<a href="http://dlang.org/">Dlang.org</a>
+		</nav>
+		</div>
+
+		<form id="search" action="../search-docs.html">
+			<input placeholder="Find a symbol name..." type="search" name="searchTerm" />
+			<input type="submit" value="Go" />
+		</form>
+	</div>
+	<div id="page-body">
+		<div id="page-content">
+		<pre class="d_code highlighted with-line-wrappers"><a class="br" id="L1" href="#L1">1 </a><span class="kwrd">module</span> <a class="hid" title="engine.pieces.engine" href="engine.pieces.d.html#L7">engine.pieces</a>;
+<a class="br" id="L2" href="#L2">2 </a>
+<a class="br" id="L3" href="#L3">3 </a><span class="kwrd">import</span> <span class="hid">bindbc.sdl</span>;
+<a class="br" id="L4" href="#L4">4 </a><span class="kwrd">import</span> <span class="hid">std.json</span>;
+<a class="br" id="L5" href="#L5">5 </a><span class="kwrd">import</span> <span class="hid">std.random</span>;
+<a class="br" id="L6" href="#L6">6 </a><span class="kwrd">import</span> <span class="hid">std.exception</span>;
+<a class="br" id="L7" href="#L7">7 </a><span class="kwrd">import</span> <a class="hid" title="engine.pieces.engine" href="engine.pieces.d.html#L7">engine</a>;
+<a class="br" id="L8" href="#L8">8 </a><span class="kwrd">import</span> <span class="hid">core.stdcpp.array</span>;
+<a class="br" id="L9" href="#L9">9 </a>
+<a class="br" id="L10" href="#L10">10 </a><span class="com">// Primarily contains the methods we want pieces to universally have</span>
+<a class="br" id="L11" href="#L11">11 </a><span class="kwrd">class</span> <a class="hid" title="engine.pieces.PieceComponent" href="engine.pieces.d.html#L11">PieceComponent</a> : <span class="hid">IComponent</span> {
+<a class="br" id="L12" href="#L12">12 </a>    <span class="kwrd">private</span>:
+<a class="br" id="L13" href="#L13">13 </a>    <span class="hid">GameObject</span> <span class="hid">mOwner</span>;
+<a class="br" id="L14" href="#L14">14 </a>    <span class="com">// -1 means no assigned spot; otherwise is key of spot in SpotGraph</span>
+<a class="br" id="L15" href="#L15">15 </a>    <span class="type">int</span> <span class="hid">mSpot</span> = -<span class="num">1</span>;
+<a class="br" id="L16" href="#L16">16 </a>
+<a class="br" id="L17" href="#L17">17 </a>    <span class="com">// Updates the given spot to point back at this piece; separated out</span>
+<a class="br" id="L18" href="#L18">18 </a>    <span class="com">// of SpotComponent</span>
+<a class="br" id="L19" href="#L19">19 </a>    <span class="type">void</span> <span class="hid">AddPiece</span>(<span class="hid">GameObject</span> <span class="hid">spotObj</span>){
+<a class="br" id="L20" href="#L20">20 </a>        <span class="kwrd">if</span> (<span class="hid">spotObj</span>){
+<a class="br" id="L21" href="#L21">21 </a>            <span class="kwrd">auto</span> <span class="hid">spot</span> = <span class="hid">spotObj.GetComponent</span>!<a class="hid" title="engine.pieces.SpotComponent" href="engine.pieces.d.html#L529">SpotComponent</a>;
+<a class="br" id="L22" href="#L22">22 </a>            <span class="hid">spot.mPieces</span> ~= <span class="hid">mOwner</span>;
+<a class="br" id="L23" href="#L23">23 </a>        }
+<a class="br" id="L24" href="#L24">24 </a>    }
+<a class="br" id="L25" href="#L25">25 </a>    <span class="type">void</span> <span class="hid">RemovePiece</span>(<span class="hid">GameObject</span> <span class="hid">spotObj</span>){
+<a class="br" id="L26" href="#L26">26 </a>        <span class="kwrd">if</span> (<span class="hid">spotObj</span>){
+<a class="br" id="L27" href="#L27">27 </a>            <span class="kwrd">auto</span> <span class="hid">spot</span> = <span class="hid">spotObj.GetComponent</span>!<a class="hid" title="engine.pieces.SpotComponent" href="engine.pieces.d.html#L529">SpotComponent</a>;
+<a class="br" id="L28" href="#L28">28 </a>            <span class="kwrd">for</span> (<span class="type">int</span> <span class="hid">i</span> = <span class="num">0</span>; <span class="hid">i</span> &lt; <span class="hid">spot.mPieces.length</span>; <span class="hid">i</span>++){
+<a class="br" id="L29" href="#L29">29 </a>                <span class="kwrd">if</span> (<span class="hid">spot.mPieces</span>[<span class="hid">i</span>] == <span class="hid">mOwner</span>){
+<a class="br" id="L30" href="#L30">30 </a>                    <span class="hid">spot.mPieces</span>[<span class="hid">i</span>] = <span class="hid">spot.mPieces</span>[$-<span class="num">1</span>];
+<a class="br" id="L31" href="#L31">31 </a>                    <span class="hid">spot.mPieces.length</span>--;
+<a class="br" id="L32" href="#L32">32 </a>                }
+<a class="br" id="L33" href="#L33">33 </a>            }
+<a class="br" id="L34" href="#L34">34 </a>        }
+<a class="br" id="L35" href="#L35">35 </a>    }
+<a class="br" id="L36" href="#L36">36 </a>
+<a class="br" id="L37" href="#L37">37 </a>    <span class="kwrd">public</span>:
+<a class="br" id="L38" href="#L38">38 </a>    <span class="kwrd">this</span>(<span class="hid">GameObject</span> <span class="hid">owner</span>, <span class="type">int</span> <span class="hid">spotKey</span> = -<span class="num">1</span>){
+<a class="br" id="L39" href="#L39">39 </a>        <span class="hid">mOwner</span> = <span class="hid">owner</span>;
+<a class="br" id="L40" href="#L40">40 </a>        <span class="hid">mSpot</span> = <span class="hid">spotKey</span>;
+<a class="br" id="L41" href="#L41">41 </a>        <span class="hid">AddPiece</span>(<span class="hid">GetSpot</span>());
+<a class="br" id="L42" href="#L42">42 </a>    }
+<a class="br" id="L43" href="#L43">43 </a>
+<a class="br" id="L44" href="#L44">44 </a>    <span class="com">// Helper for common use; wraps the global spotgraph call</span>
+<a class="br" id="L45" href="#L45">45 </a>    <span class="hid">GameObject</span> <span class="hid">GetSpot</span>(){
+<a class="br" id="L46" href="#L46">46 </a>        <span class="kwrd">if</span> (<span class="hid">mSpot</span> == -<span class="num">1</span>){
+<a class="br" id="L47" href="#L47">47 </a>            <span class="kwrd">return</span> <span class="kwrd">null</span>;
+<a class="br" id="L48" href="#L48">48 </a>        }
+<a class="br" id="L49" href="#L49">49 </a>        <span class="kwrd">if</span> (<span class="hid">gSpotGraph.IsValid</span>(<span class="hid">mSpot</span>)){
+<a class="br" id="L50" href="#L50">50 </a>            <span class="kwrd">return</span> <span class="hid">gSpotGraph.GetSpot</span>(<span class="hid">mSpot</span>);
+<a class="br" id="L51" href="#L51">51 </a>        }
+<a class="br" id="L52" href="#L52">52 </a>        <span class="kwrd">return</span> <span class="kwrd">null</span>;
+<a class="br" id="L53" href="#L53">53 </a>    }
+<a class="br" id="L54" href="#L54">54 </a>
+<a class="br" id="L55" href="#L55">55 </a>    <span class="type">int</span> <span class="hid">GetSpotKey</span>(){
+<a class="br" id="L56" href="#L56">56 </a>        <span class="kwrd">return</span> <span class="hid">mSpot</span>;
+<a class="br" id="L57" href="#L57">57 </a>    }
+<a class="br" id="L58" href="#L58">58 </a>
+<a class="br" id="L59" href="#L59">59 </a>    <span class="com">// Places the piece on the spot of the given key (or sets </span>
+<a class="br" id="L60" href="#L60">60 </a>    <span class="com">// no assigned spot if key = -1)</span>
+<a class="br" id="L61" href="#L61">61 </a>    <span class="type">void</span> <span class="hid">SetSpot</span>(<span class="type">int</span> <span class="hid">spotKey</span>){
+<a class="br" id="L62" href="#L62">62 </a>        <span class="hid">writeln</span>(<span class="str">&quot;setspot called&quot;</span>);
+<a class="br" id="L63" href="#L63">63 </a>        <span class="kwrd">if</span> (<span class="hid">mSpot</span> != -<span class="num">1</span>){
+<a class="br" id="L64" href="#L64">64 </a>            <span class="hid">RemovePiece</span>(<span class="hid">GetSpot</span>());
+<a class="br" id="L65" href="#L65">65 </a>        }
+<a class="br" id="L66" href="#L66">66 </a>        <span class="hid">mSpot</span> = <span class="hid">spotKey</span>;
+<a class="br" id="L67" href="#L67">67 </a>        <span class="hid">writeln</span>(<span class="str">&quot;setting spot to &quot;</span>, <span class="hid">mSpot</span>);
+<a class="br" id="L68" href="#L68">68 </a>        <span class="kwrd">if</span> (<span class="hid">mSpot</span> != -<span class="num">1</span>){
+<a class="br" id="L69" href="#L69">69 </a>            <span class="hid">AddPiece</span>(<span class="hid">GetSpot</span>());
+<a class="br" id="L70" href="#L70">70 </a>        }
+<a class="br" id="L71" href="#L71">71 </a>    }
+<a class="br" id="L72" href="#L72">72 </a>
+<a class="br" id="L73" href="#L73">73 </a>    <span class="type">void</span> <span class="hid">MoveToCurrentSpot</span>(){
+<a class="br" id="L74" href="#L74">74 </a>        <span class="kwrd">auto</span> <span class="hid">pieceT</span> = <span class="hid">mOwner.transform</span>();
+<a class="br" id="L75" href="#L75">75 </a>        <span class="kwrd">auto</span> <span class="hid">pieceR</span> = <span class="hid">pieceT.GetRect</span>();
+<a class="br" id="L76" href="#L76">76 </a>        <span class="kwrd">auto</span> <span class="hid">spotR</span> = <span class="hid">gSpotGraph.GetRect</span>(<span class="hid">mSpot</span>);
+<a class="br" id="L77" href="#L77">77 </a>        <span class="hid">pieceT.SetPosition</span>(<span class="hid">Vector2</span>(<span class="hid">spotR.x</span> + <span class="hid">spotR.w</span>/<span class="num">2</span> - <span class="hid">pieceR.w</span>/<span class="num">2</span>, <span class="hid">spotR.y</span> + <span class="hid">spotR.h</span>/<span class="num">2</span> - <span class="hid">pieceR.h</span>/<span class="num">2</span>));
+<a class="br" id="L78" href="#L78">78 </a>    }
+<a class="br" id="L79" href="#L79">79 </a>
+<a class="br" id="L80" href="#L80">80 </a>    <span class="com">// Most references to spots will be by key. Use the SpotGraph</span>
+<a class="br" id="L81" href="#L81">81 </a>    <span class="com">// fetcher to get actual references</span>
+<a class="br" id="L82" href="#L82">82 </a>    <span class="type">int</span>[] <span class="hid">GetAdjacentSpots</span>(){
+<a class="br" id="L83" href="#L83">83 </a>        <span class="kwrd">auto</span> <span class="hid">spot</span> = <span class="hid">GetSpot</span>().<span class="hid">GetComponent</span>!<a class="hid" title="engine.pieces.SpotComponent" href="engine.pieces.d.html#L529">SpotComponent</a>;
+<a class="br" id="L84" href="#L84">84 </a>        <span class="kwrd">if</span> (<span class="hid">spot.isCardinal</span>){
+<a class="br" id="L85" href="#L85">85 </a>            <span class="kwrd">return</span> <span class="hid">spot.mAdjacencies.directions</span>;
+<a class="br" id="L86" href="#L86">86 </a>        }
+<a class="br" id="L87" href="#L87">87 </a>        <span class="kwrd">return</span> <span class="hid">spot.mAdjacencies.list</span>;
+<a class="br" id="L88" href="#L88">88 </a>    }
+<a class="br" id="L89" href="#L89">89 </a>
+<a class="br" id="L90" href="#L90">90 </a>    <span class="type">void</span> <span class="hid">Update</span>(){
+<a class="br" id="L91" href="#L91">91 </a>    }
+<a class="br" id="L92" href="#L92">92 </a>
+<a class="br" id="L93" href="#L93">93 </a>    @<span class="hid">property</span> <span class="type">int</span> <span class="hid">spot</span>() =&gt; <span class="hid">mSpot</span>;
+<a class="br" id="L94" href="#L94">94 </a>    @<span class="hid">property</span> <span class="type">int</span> <span class="hid">spot</span>(<span class="type">int</span> <span class="hid">value</span>) { <span class="hid">SetSpot</span>(<span class="hid">value</span>); <span class="kwrd">return</span> <span class="hid">mSpot</span>; }
+<a class="br" id="L95" href="#L95">95 </a>}
+<a class="br" id="L96" href="#L96">96 </a>
+<a class="br" id="L97" href="#L97">97 </a><span class="kwrd">struct</span> <a class="hid" title="engine.pieces.SpotGraph" href="engine.pieces.d.html#L97">SpotGraph</a> {
+<a class="br" id="L98" href="#L98">98 </a>    <span class="kwrd">private</span>:
+<a class="br" id="L99" href="#L99">99 </a>    <span class="hid">GameObject</span>[<span class="type">int</span>] <span class="hid">mSpots</span>;
+<a class="br" id="L100" href="#L100">100 </a>
+<a class="br" id="L101" href="#L101">101 </a>    <span class="kwrd">public</span>:
+<a class="br" id="L102" href="#L102">102 </a>    <span class="type">void</span> <span class="hid">LoadSpots</span>(<span class="hid">JSONValue</span> <span class="hid">jsonSpots</span>){
+<a class="br" id="L103" href="#L103">103 </a>        <span class="hid">mSpots.clear</span>;
+<a class="br" id="L104" href="#L104">104 </a>        <span class="kwrd">auto</span> <span class="hid">spotArray</span> = <span class="hid">jsonSpots.array</span>;
+<a class="br" id="L105" href="#L105">105 </a>        <span class="type">int</span> <span class="hid">key</span>;
+<a class="br" id="L106" href="#L106">106 </a>        <span class="hid">JSONValue</span> <span class="hid">spotData</span>;
+<a class="br" id="L107" href="#L107">107 </a>
+<a class="br" id="L108" href="#L108">108 </a>        <span class="kwrd">foreach</span>(<span class="hid">i</span>, <span class="hid">entry</span>; <span class="hid">spotArray</span>){
+<a class="br" id="L109" href="#L109">109 </a>            <span class="type">string</span>[] <span class="hid">tags</span> = [];
+<a class="br" id="L110" href="#L110">110 </a>            <span class="kwrd">import</span> <span class="hid">std.conv</span> : <span class="hid">text</span>;
+<a class="br" id="L111" href="#L111">111 </a>            <span class="kwrd">if</span> (<span class="hid">entry.type</span> == <span class="hid">JSONType.object</span>) {                 <span class="com">// new: {&quot;key&quot;: n, &quot;data&quot;: [...]}</span>
+<a class="br" id="L112" href="#L112">112 </a>                <span class="kwrd">auto</span> <span class="hid">k</span> = <span class="str">&quot;key&quot;</span> <span class="kwrd">in</span> <span class="hid">entry</span>;
+<a class="br" id="L113" href="#L113">113 </a>                <span class="kwrd">auto</span> <span class="hid">t</span> = <span class="str">&quot;tags&quot;</span> <span class="kwrd">in</span> <span class="hid">entry</span>;
+<a class="br" id="L114" href="#L114">114 </a>                <span class="kwrd">auto</span> <span class="hid">d</span> = <span class="str">&quot;data&quot;</span> <span class="kwrd">in</span> <span class="hid">entry</span>;
+<a class="br" id="L115" href="#L115">115 </a>                <span class="hid">enforce</span>(<span class="hid">k</span> !<span class="kwrd">is</span> <span class="kwrd">null</span> &amp;&amp; <span class="hid">t</span> !<span class="kwrd">is</span> <span class="kwrd">null</span> &amp;&amp; <span class="hid">d</span> !<span class="kwrd">is</span> <span class="kwrd">null</span>, <span class="hid">text</span>(<span class="str">&quot;SpotGraph entry &quot;</span>, <span class="hid">i</span>, <span class="str">&quot; needs \&quot;key\&quot;, \&quot;tags\&quot; and \&quot;data\&quot;&quot;</span>));
+<a class="br" id="L116" href="#L116">116 </a>                <span class="hid">key</span> = <span class="hid">k.get</span>!<span class="type">int</span>;
+<a class="br" id="L117" href="#L117">117 </a>                <span class="kwrd">foreach</span> (<span class="hid">tag</span>; <span class="hid">t.array</span>){
+<a class="br" id="L118" href="#L118">118 </a>                    <span class="hid">tags</span> ~= <span class="hid">tag.get</span>!<span class="type">string</span>;
+<a class="br" id="L119" href="#L119">119 </a>                }
+<a class="br" id="L120" href="#L120">120 </a>                <span class="hid">spotData</span> = *<span class="hid">d</span>;
+<a class="br" id="L121" href="#L121">121 </a>            }
+<a class="br" id="L122" href="#L122">122 </a>            <span class="kwrd">else</span> <span class="kwrd">continue</span>;                                       <span class="com">// e.g. a null gap in old files</span>
+<a class="br" id="L123" href="#L123">123 </a>
+<a class="br" id="L124" href="#L124">124 </a>            <span class="hid">enforce</span>(<span class="hid">key</span> &gt;= <span class="num">0</span>, <span class="hid">text</span>(<span class="str">&quot;SpotGraph: negative key &quot;</span>, <span class="hid">key</span>));
+<a class="br" id="L125" href="#L125">125 </a>            <span class="hid">enforce</span>(!<span class="hid">IsValid</span>(<span class="hid">key</span>), <span class="hid">text</span>(<span class="str">&quot;SpotGraph: duplicate key &quot;</span>, <span class="hid">key</span>));
+<a class="br" id="L126" href="#L126">126 </a>            <span class="hid">mSpots</span>[<span class="hid">key</span>] = <span class="hid">CreateObject</span>(<span class="hid">text</span>(<span class="str">&quot;Spot&quot;</span>, <span class="hid">key</span>), <span class="hid">spotData</span>, <span class="hid">tags</span>);
+<a class="br" id="L127" href="#L127">127 </a>        }
+<a class="br" id="L128" href="#L128">128 </a>    }
+<a class="br" id="L129" href="#L129">129 </a>
+<a class="br" id="L130" href="#L130">130 </a>    <span class="com">// Safety function to check if key is valid</span>
+<a class="br" id="L131" href="#L131">131 </a>    <span class="type">bool</span> <span class="hid">IsValid</span>(<span class="type">int</span> <span class="hid">key</span>){
+<a class="br" id="L132" href="#L132">132 </a>        <span class="kwrd">return</span> (<span class="hid">key</span> <span class="kwrd">in</span> <span class="hid">mSpots</span>) !<span class="kwrd">is</span> <span class="kwrd">null</span>;
+<a class="br" id="L133" href="#L133">133 </a>    }
+<a class="br" id="L134" href="#L134">134 </a>
+<a class="br" id="L135" href="#L135">135 </a>    <span class="com">// Returns null if called on an invalid key.</span>
+<a class="br" id="L136" href="#L136">136 </a>    <span class="hid">GameObject</span> <span class="hid">GetSpot</span>(<span class="type">int</span> <span class="hid">key</span>){
+<a class="br" id="L137" href="#L137">137 </a>        <span class="kwrd">return</span> <span class="hid">mSpots.get</span>(<span class="hid">key</span>, <span class="kwrd">null</span>);
+<a class="br" id="L138" href="#L138">138 </a>    }
+<a class="br" id="L139" href="#L139">139 </a>
+<a class="br" id="L140" href="#L140">140 </a>    <span class="com">// Returns null if any of the keys are invalid; be sure to check</span>
+<a class="br" id="L141" href="#L141">141 </a>    <span class="com">// -1 isn't valid but will be accepted as a &quot;null&quot; value</span>
+<a class="br" id="L142" href="#L142">142 </a>    <span class="hid">GameObject</span>[] <span class="hid">GetSpots</span>(<span class="type">int</span>[] <span class="hid">keys</span> = []){
+<a class="br" id="L143" href="#L143">143 </a>        <span class="com">// If called with no arguments, return the full list</span>
+<a class="br" id="L144" href="#L144">144 </a>        <span class="kwrd">if</span> (<span class="hid">keys.length</span> &lt; <span class="num">1</span>){
+<a class="br" id="L145" href="#L145">145 </a>            <span class="kwrd">return</span> <span class="hid">mSpots.values</span>;
+<a class="br" id="L146" href="#L146">146 </a>        }
+<a class="br" id="L147" href="#L147">147 </a>        <span class="hid">GameObject</span>[] <span class="hid">list</span>;
+<a class="br" id="L148" href="#L148">148 </a>        <span class="kwrd">foreach</span>(<span class="hid">key</span>; <span class="hid">keys</span>){
+<a class="br" id="L149" href="#L149">149 </a>            <span class="kwrd">if</span> (<span class="hid">key</span> == -<span class="num">1</span>){
+<a class="br" id="L150" href="#L150">150 </a>                <span class="kwrd">continue</span>;
+<a class="br" id="L151" href="#L151">151 </a>            }
+<a class="br" id="L152" href="#L152">152 </a>            <span class="kwrd">if</span> (!<span class="hid">IsValid</span>(<span class="hid">key</span>)){
+<a class="br" id="L153" href="#L153">153 </a>                <span class="kwrd">return</span> <span class="kwrd">null</span>;
+<a class="br" id="L154" href="#L154">154 </a>            }
+<a class="br" id="L155" href="#L155">155 </a>            <span class="hid">list</span> ~= <span class="hid">mSpots</span>[<span class="hid">key</span>];
+<a class="br" id="L156" href="#L156">156 </a>        }
+<a class="br" id="L157" href="#L157">157 </a>        <span class="kwrd">return</span> <span class="hid">list</span>;
+<a class="br" id="L158" href="#L158">158 </a>    }
+<a class="br" id="L159" href="#L159">159 </a>
+<a class="br" id="L160" href="#L160">160 </a>    <span class="com">// For fetching spots in a given tag category</span>
+<a class="br" id="L161" href="#L161">161 </a>    <span class="hid">GameObject</span>[] <span class="hid">GetSpotsByTag</span>(<span class="type">string</span> <span class="hid">tag</span>){
+<a class="br" id="L162" href="#L162">162 </a>        <span class="hid">GameObject</span>[] <span class="hid">list</span>;
+<a class="br" id="L163" href="#L163">163 </a>        <span class="kwrd">foreach</span>(<span class="hid">obj</span>; <span class="hid">GetSpots</span>()){
+<a class="br" id="L164" href="#L164">164 </a>            <span class="kwrd">if</span> (<span class="hid">obj.HasTag</span>(<span class="hid">tag</span>)){
+<a class="br" id="L165" href="#L165">165 </a>                <span class="hid">list</span> ~= <span class="hid">obj</span>;
+<a class="br" id="L166" href="#L166">166 </a>            }
+<a class="br" id="L167" href="#L167">167 </a>        }
+<a class="br" id="L168" href="#L168">168 </a>        <span class="kwrd">return</span> <span class="hid">list</span>;
+<a class="br" id="L169" href="#L169">169 </a>    }
+<a class="br" id="L170" href="#L170">170 </a>
+<a class="br" id="L171" href="#L171">171 </a>    <span class="type">int</span>[] <span class="hid">GetSpotKeys</span>(){
+<a class="br" id="L172" href="#L172">172 </a>        <span class="kwrd">return</span> <span class="hid">mSpots.keys</span>;
+<a class="br" id="L173" href="#L173">173 </a>    }
+<a class="br" id="L174" href="#L174">174 </a>
+<a class="br" id="L175" href="#L175">175 </a>    <span class="com">// For the editor's control</span>
+<a class="br" id="L176" href="#L176">176 </a>    <span class="com">// When new spots are added, the chosen key is the smallest available int</span>
+<a class="br" id="L177" href="#L177">177 </a>    <span class="type">int</span> <span class="hid">NextAvailableKey</span>(){
+<a class="br" id="L178" href="#L178">178 </a>        <span class="com">// smallest available int should be bounded by the size of the spot graph</span>
+<a class="br" id="L179" href="#L179">179 </a>        <span class="kwrd">for</span> (<span class="type">int</span> <span class="hid">i</span> = <span class="num">0</span>; <span class="hid">i</span> &lt;= <span class="hid">mSpots.length</span>; <span class="hid">i</span>++){
+<a class="br" id="L180" href="#L180">180 </a>            <span class="kwrd">if</span> (!<span class="hid">IsValid</span>(<span class="hid">i</span>)){
+<a class="br" id="L181" href="#L181">181 </a>                <span class="kwrd">return</span> <span class="hid">i</span>;
+<a class="br" id="L182" href="#L182">182 </a>            }
+<a class="br" id="L183" href="#L183">183 </a>        }
+<a class="br" id="L184" href="#L184">184 </a>        <span class="kwrd">assert</span>(<span class="kwrd">false</span>, <span class="str">&quot;error finding available key&quot;</span>);
+<a class="br" id="L185" href="#L185">185 </a>    }
+<a class="br" id="L186" href="#L186">186 </a>
+<a class="br" id="L187" href="#L187">187 </a>    <span class="type">int</span> <span class="hid">AddSpot</span>(<span class="hid">GameObject</span> <span class="hid">spot</span>){
+<a class="br" id="L188" href="#L188">188 </a>        <span class="type">int</span> <span class="hid">key</span> = <span class="hid">NextAvailableKey</span>();
+<a class="br" id="L189" href="#L189">189 </a>        <span class="hid">mSpots</span>[<span class="hid">key</span>] = <span class="hid">spot</span>;
+<a class="br" id="L190" href="#L190">190 </a>        <span class="kwrd">return</span> <span class="hid">key</span>;
+<a class="br" id="L191" href="#L191">191 </a>    }
+<a class="br" id="L192" href="#L192">192 </a>
+<a class="br" id="L193" href="#L193">193 </a>    <span class="type">int</span> <span class="hid">KeyOf</span>(<span class="hid">GameObject</span> <span class="hid">spot</span>){
+<a class="br" id="L194" href="#L194">194 </a>        <span class="kwrd">foreach</span> (<span class="hid">key</span>, <span class="hid">s</span>; <span class="hid">mSpots</span>)
+<a class="br" id="L195" href="#L195">195 </a>            <span class="kwrd">if</span> (<span class="hid">s</span> <span class="kwrd">is</span> <span class="hid">spot</span>) <span class="kwrd">return</span> <span class="hid">key</span>;
+<a class="br" id="L196" href="#L196">196 </a>        <span class="kwrd">return</span> -<span class="num">1</span>;
+<a class="br" id="L197" href="#L197">197 </a>    }
+<a class="br" id="L198" href="#L198">198 </a>
+<a class="br" id="L199" href="#L199">199 </a>    <span class="type">void</span> <span class="hid">RemoveSpot</span>(<span class="type">int</span> <span class="hid">key</span>){
+<a class="br" id="L200" href="#L200">200 </a>        <span class="kwrd">if</span> (<span class="hid">IsValid</span>(<span class="hid">key</span>)){
+<a class="br" id="L201" href="#L201">201 </a>            <span class="com">// Unlink all adjacencies</span>
+<a class="br" id="L202" href="#L202">202 </a>            <span class="kwrd">foreach</span>(<span class="hid">spotKey</span>; <span class="hid">mSpots.byKey</span>){
+<a class="br" id="L203" href="#L203">203 </a>                <span class="hid">UnlinkSpots</span>(<span class="hid">spotKey</span>, <span class="hid">key</span>);
+<a class="br" id="L204" href="#L204">204 </a>            }
+<a class="br" id="L205" href="#L205">205 </a>
+<a class="br" id="L206" href="#L206">206 </a>            <span class="hid">mSpots.remove</span>(<span class="hid">key</span>);
+<a class="br" id="L207" href="#L207">207 </a>        }
+<a class="br" id="L208" href="#L208">208 </a>    }
+<a class="br" id="L209" href="#L209">209 </a>
+<a class="br" id="L210" href="#L210">210 </a>    <span class="com">// For exposing the GameObject features/components; standard practice for</span>
+<a class="br" id="L211" href="#L211">211 </a>    <span class="com">// developers and scripting should be to only use keys and the SpotGraph</span>
+<a class="br" id="L212" href="#L212">212 </a>    <span class="com">// to interact with spots</span>
+<a class="br" id="L213" href="#L213">213 </a>    <span class="hid">Rect</span> <span class="hid">GetRect</span>(<span class="type">int</span> <span class="hid">key</span>){
+<a class="br" id="L214" href="#L214">214 </a>        <span class="kwrd">assert</span>(<span class="hid">IsValid</span>(<span class="hid">key</span>), <span class="str">&quot;Invalid key passed to GetRect()&quot;</span>);
+<a class="br" id="L215" href="#L215">215 </a>
+<a class="br" id="L216" href="#L216">216 </a>        <span class="kwrd">return</span> <span class="hid">GetSpot</span>(<span class="hid">key</span>).<span class="hid">transform</span>().<span class="hid">GetRect</span>();
+<a class="br" id="L217" href="#L217">217 </a>    }
+<a class="br" id="L218" href="#L218">218 </a>
+<a class="br" id="L219" href="#L219">219 </a>    <span class="hid">Vector2</span> <span class="hid">GetPosition</span>(<span class="type">int</span> <span class="hid">key</span>){
+<a class="br" id="L220" href="#L220">220 </a>        <span class="kwrd">assert</span>(<span class="hid">IsValid</span>(<span class="hid">key</span>), <span class="str">&quot;Invalid key passed to GetPosition()&quot;</span>);
+<a class="br" id="L221" href="#L221">221 </a>
+<a class="br" id="L222" href="#L222">222 </a>        <span class="kwrd">return</span> <span class="hid">GetSpot</span>(<span class="hid">key</span>).<span class="hid">transform</span>().<span class="hid">GetPosition</span>();
+<a class="br" id="L223" href="#L223">223 </a>    }
+<a class="br" id="L224" href="#L224">224 </a>
+<a class="br" id="L225" href="#L225">225 </a>    <span class="hid">Vector2</span> <span class="hid">GetSize</span>(<span class="type">int</span> <span class="hid">key</span>){
+<a class="br" id="L226" href="#L226">226 </a>        <span class="kwrd">assert</span>(<span class="hid">IsValid</span>(<span class="hid">key</span>), <span class="str">&quot;Invalid key passed to GetSize()&quot;</span>);
+<a class="br" id="L227" href="#L227">227 </a>
+<a class="br" id="L228" href="#L228">228 </a>        <span class="kwrd">return</span> <span class="hid">GetSpot</span>(<span class="hid">key</span>).<span class="hid">transform</span>().<span class="hid">GetSize</span>();
+<a class="br" id="L229" href="#L229">229 </a>    }
+<a class="br" id="L230" href="#L230">230 </a>
+<a class="br" id="L231" href="#L231">231 </a>    <span class="type">int</span> <span class="hid">GetHighlight</span>(<span class="type">int</span> <span class="hid">key</span>){
+<a class="br" id="L232" href="#L232">232 </a>        <span class="kwrd">assert</span>(<span class="hid">IsValid</span>(<span class="hid">key</span>), <span class="str">&quot;Invalid key passed to GetHighlight()&quot;</span>);
+<a class="br" id="L233" href="#L233">233 </a>
+<a class="br" id="L234" href="#L234">234 </a>        <span class="kwrd">return</span> <span class="hid">GetSpot</span>(<span class="hid">key</span>).<span class="hid">GetHighlight</span>();
+<a class="br" id="L235" href="#L235">235 </a>    }
+<a class="br" id="L236" href="#L236">236 </a>
+<a class="br" id="L237" href="#L237">237 </a>    <span class="com">// Can set highlights of one or multiple spots.</span>
+<a class="br" id="L238" href="#L238">238 </a>    <span class="type">void</span> <span class="hid">SetHighlight</span>(<span class="type">int</span> <span class="hid">setting</span>, <span class="type">int</span> <span class="hid">key</span>){
+<a class="br" id="L239" href="#L239">239 </a>        <span class="kwrd">if</span> (<span class="hid">IsValid</span>(<span class="hid">key</span>)){
+<a class="br" id="L240" href="#L240">240 </a>            <span class="hid">GetSpot</span>(<span class="hid">key</span>).<span class="hid">SetHighlight</span>(<span class="hid">setting</span>);
+<a class="br" id="L241" href="#L241">241 </a>        }
+<a class="br" id="L242" href="#L242">242 </a>    }
+<a class="br" id="L243" href="#L243">243 </a>
+<a class="br" id="L244" href="#L244">244 </a>    <span class="type">void</span> <span class="hid">SetHighlight</span>(<span class="type">int</span> <span class="hid">setting</span>, <span class="type">int</span>[] <span class="hid">keys</span> = []){
+<a class="br" id="L245" href="#L245">245 </a>        <span class="kwrd">auto</span> <span class="hid">spots</span> = <span class="hid">GetSpots</span>(<span class="hid">keys</span>);
+<a class="br" id="L246" href="#L246">246 </a>        <span class="kwrd">foreach</span> (<span class="hid">spotObj</span>; <span class="hid">spots</span>){
+<a class="br" id="L247" href="#L247">247 </a>            <span class="hid">spotObj.SetHighlight</span>(<span class="hid">setting</span>);
+<a class="br" id="L248" href="#L248">248 </a>        }
+<a class="br" id="L249" href="#L249">249 </a>    }
+<a class="br" id="L250" href="#L250">250 </a>
+<a class="br" id="L251" href="#L251">251 </a>    <span class="type">void</span> <span class="hid">SetVisible</span>(<span class="type">int</span> <span class="hid">key</span>){
+<a class="br" id="L252" href="#L252">252 </a>        <span class="kwrd">if</span> (<span class="hid">IsValid</span>(<span class="hid">key</span>)){
+<a class="br" id="L253" href="#L253">253 </a>            <span class="hid">GetSpot</span>(<span class="hid">key</span>).<span class="hid">isVisible</span> = <span class="kwrd">true</span>;
+<a class="br" id="L254" href="#L254">254 </a>        }
+<a class="br" id="L255" href="#L255">255 </a>    }
+<a class="br" id="L256" href="#L256">256 </a>    <span class="type">void</span> <span class="hid">SetVisible</span>(<span class="type">int</span>[] <span class="hid">keys</span> = []){
+<a class="br" id="L257" href="#L257">257 </a>        <span class="kwrd">auto</span> <span class="hid">spots</span> = <span class="hid">GetSpots</span>(<span class="hid">keys</span>);
+<a class="br" id="L258" href="#L258">258 </a>        <span class="kwrd">foreach</span> (<span class="hid">spotObj</span>; <span class="hid">spots</span>){
+<a class="br" id="L259" href="#L259">259 </a>            <span class="hid">spotObj.isVisible</span> = <span class="kwrd">true</span>;
+<a class="br" id="L260" href="#L260">260 </a>        }
+<a class="br" id="L261" href="#L261">261 </a>    }
+<a class="br" id="L262" href="#L262">262 </a>
+<a class="br" id="L263" href="#L263">263 </a>    <span class="type">void</span> <span class="hid">SetInvisible</span>(<span class="type">int</span> <span class="hid">key</span>){
+<a class="br" id="L264" href="#L264">264 </a>        <span class="kwrd">if</span> (<span class="hid">IsValid</span>(<span class="hid">key</span>)){
+<a class="br" id="L265" href="#L265">265 </a>            <span class="hid">GetSpot</span>(<span class="hid">key</span>).<span class="hid">isVisible</span> = <span class="kwrd">false</span>;
+<a class="br" id="L266" href="#L266">266 </a>        }
+<a class="br" id="L267" href="#L267">267 </a>    }
+<a class="br" id="L268" href="#L268">268 </a>    <span class="type">void</span> <span class="hid">SetInvisible</span>(<span class="type">int</span>[] <span class="hid">keys</span> = []){
+<a class="br" id="L269" href="#L269">269 </a>        <span class="kwrd">auto</span> <span class="hid">spots</span> = <span class="hid">GetSpots</span>(<span class="hid">keys</span>);
+<a class="br" id="L270" href="#L270">270 </a>        <span class="kwrd">foreach</span> (<span class="hid">spotObj</span>; <span class="hid">spots</span>){
+<a class="br" id="L271" href="#L271">271 </a>            <span class="hid">spotObj.isVisible</span> = <span class="kwrd">false</span>;
+<a class="br" id="L272" href="#L272">272 </a>        }
+<a class="br" id="L273" href="#L273">273 </a>    }
+<a class="br" id="L274" href="#L274">274 </a>
+<a class="br" id="L275" href="#L275">275 </a>    <span class="com">// Global SpotGraph will handle spot adjacencies; being in the same</span>
+<a class="br" id="L276" href="#L276">276 </a>    <span class="com">// module means it can access SpotComponent's private members</span>
+<a class="br" id="L277" href="#L277">277 </a>
+<a class="br" id="L278" href="#L278">278 </a>    <span class="com">// Returns key references. Use GetSpots if you want to fetch</span>
+<a class="br" id="L279" href="#L279">279 </a>    <span class="com">// the objects. If traversing multiple adjacencies, keep using</span>
+<a class="br" id="L280" href="#L280">280 </a>    <span class="com">// keys rather than fetching object references until you reach the</span>
+<a class="br" id="L281" href="#L281">281 </a>    <span class="com">// one you need.</span>
+<a class="br" id="L282" href="#L282">282 </a>    <span class="type">int</span>[] <span class="hid">GetAdjacencies</span>(<span class="type">int</span> <span class="hid">key</span>){
+<a class="br" id="L283" href="#L283">283 </a>        <span class="kwrd">assert</span>(<span class="hid">IsValid</span>(<span class="hid">key</span>), <span class="str">&quot;Invalid key passed to GetAdjacencies()&quot;</span>);
+<a class="br" id="L284" href="#L284">284 </a>
+<a class="br" id="L285" href="#L285">285 </a>        <span class="kwrd">auto</span> <span class="hid">spot</span> = <span class="hid">GetSpot</span>(<span class="hid">key</span>).<span class="hid">GetComponent</span>!<a class="hid" title="engine.pieces.SpotComponent" href="engine.pieces.d.html#L529">SpotComponent</a>;
+<a class="br" id="L286" href="#L286">286 </a>        <span class="kwrd">if</span> (<span class="hid">spot.isCardinal</span>){
+<a class="br" id="L287" href="#L287">287 </a>            <span class="kwrd">return</span> <span class="hid">spot.mAdjacencies.directions</span>;
+<a class="br" id="L288" href="#L288">288 </a>        }
+<a class="br" id="L289" href="#L289">289 </a>        <span class="kwrd">else</span> {
+<a class="br" id="L290" href="#L290">290 </a>            <span class="kwrd">return</span> <span class="hid">spot.mAdjacencies.list</span>;
+<a class="br" id="L291" href="#L291">291 </a>        }
+<a class="br" id="L292" href="#L292">292 </a>    }
+<a class="br" id="L293" href="#L293">293 </a>
+<a class="br" id="L294" href="#L294">294 </a>    <span class="type">int</span> <span class="hid">GetAdjacency</span>(<span class="type">int</span> <span class="hid">key</span>, <span class="type">int</span> <span class="hid">index</span>){
+<a class="br" id="L295" href="#L295">295 </a>        <span class="kwrd">if</span>(!<span class="hid">IsValid</span>(<span class="hid">key</span>)) <span class="kwrd">return</span> -<span class="num">1</span>;
+<a class="br" id="L296" href="#L296">296 </a>        <span class="kwrd">if</span>(<span class="hid">index</span> &lt; <span class="num">0</span>) <span class="kwrd">return</span> -<span class="num">1</span>;
+<a class="br" id="L297" href="#L297">297 </a>        <span class="type">int</span>[] <span class="hid">adjacencies</span> = <span class="hid">GetAdjacencies</span>(<span class="hid">key</span>);
+<a class="br" id="L298" href="#L298">298 </a>        <span class="kwrd">if</span>(<span class="hid">index</span> &gt;= <span class="hid">adjacencies.length</span>) <span class="kwrd">return</span> -<span class="num">1</span>;
+<a class="br" id="L299" href="#L299">299 </a>        <span class="kwrd">return</span> <span class="hid">adjacencies</span>[<span class="hid">index</span>];
+<a class="br" id="L300" href="#L300">300 </a>    }
+<a class="br" id="L301" href="#L301">301 </a>
+<a class="br" id="L302" href="#L302">302 </a>    <span class="com">// Returns the key of the spot in given direction; for cardinal spots</span>
+<a class="br" id="L303" href="#L303">303 </a>    <span class="com">// Check with IsCardinal(key) to prevent passing &quot;non-cardinal&quot; spots</span>
+<a class="br" id="L304" href="#L304">304 </a>    <span class="com">// Remember that -1 indicates nothing is stored in that direction</span>
+<a class="br" id="L305" href="#L305">305 </a>    <span class="type">int</span> <span class="hid">GetDirection</span>(<span class="type">int</span> <span class="hid">key</span>, <span class="type">int</span> <span class="hid">direction</span>){
+<a class="br" id="L306" href="#L306">306 </a>        <span class="kwrd">assert</span>(<span class="hid">IsValid</span>(<span class="hid">key</span>), <span class="str">&quot;Invalid key passed to GetDirection()&quot;</span>);
+<a class="br" id="L307" href="#L307">307 </a>        <span class="kwrd">assert</span>(<span class="hid">direction</span> &gt;= <span class="num">0</span> &amp;&amp; <span class="hid">direction</span> &lt;= <span class="num">3</span>, <span class="str">&quot;Invalid direction&quot;</span>);
+<a class="br" id="L308" href="#L308">308 </a>
+<a class="br" id="L309" href="#L309">309 </a>        <span class="kwrd">auto</span> <span class="hid">spot</span> = <span class="hid">GetSpot</span>(<span class="hid">key</span>).<span class="hid">GetComponent</span>!<a class="hid" title="engine.pieces.SpotComponent" href="engine.pieces.d.html#L529">SpotComponent</a>;
+<a class="br" id="L310" href="#L310">310 </a>        <span class="kwrd">assert</span>(<span class="hid">spot.isCardinal</span>, <span class="str">&quot;Use GetDirection() only on spots with cardinal adjacencies&quot;</span>);
+<a class="br" id="L311" href="#L311">311 </a>
+<a class="br" id="L312" href="#L312">312 </a>        <span class="kwrd">return</span> <span class="hid">spot.mAdjacencies.directions</span>[<span class="hid">direction</span>];
+<a class="br" id="L313" href="#L313">313 </a>    }
+<a class="br" id="L314" href="#L314">314 </a>
+<a class="br" id="L315" href="#L315">315 </a>    <span class="com">// Lets you traverse multiple times in the same direction with one call.</span>
+<a class="br" id="L316" href="#L316">316 </a>    <span class="com">// GetDirection(key, NORTH, 1) is the same as GetDirection(key, NORTH)</span>
+<a class="br" id="L317" href="#L317">317 </a>    <span class="com">// Returns -1 if the path ends early</span>
+<a class="br" id="L318" href="#L318">318 </a>    <span class="type">int</span> <span class="hid">GetDirection</span>(<span class="type">int</span> <span class="hid">key</span>, <span class="type">int</span> <span class="hid">direction</span>, <span class="type">int</span> <span class="hid">times</span>){
+<a class="br" id="L319" href="#L319">319 </a>        <span class="type">int</span> <span class="hid">current</span> = <span class="hid">key</span>;
+<a class="br" id="L320" href="#L320">320 </a>        <span class="kwrd">for</span> (<span class="type">int</span> <span class="hid">i</span> = <span class="num">0</span>; <span class="hid">i</span> &lt; <span class="hid">times</span>; <span class="hid">i</span>++){
+<a class="br" id="L321" href="#L321">321 </a>            <span class="hid">current</span> = <span class="hid">GetDirection</span>(<span class="hid">current</span>, <span class="hid">direction</span>);
+<a class="br" id="L322" href="#L322">322 </a>            <span class="kwrd">if</span> (<span class="hid">current</span> == -<span class="num">1</span>) { <span class="kwrd">break</span>; }
+<a class="br" id="L323" href="#L323">323 </a>        }
+<a class="br" id="L324" href="#L324">324 </a>        <span class="kwrd">return</span> <span class="hid">current</span>;
+<a class="br" id="L325" href="#L325">325 </a>    }
+<a class="br" id="L326" href="#L326">326 </a>
+<a class="br" id="L327" href="#L327">327 </a>    <span class="com">// Lets you pass a list of direction enums as a specified path to traverse.</span>
+<a class="br" id="L328" href="#L328">328 </a>    <span class="com">// Returns -1 if the path ends early</span>
+<a class="br" id="L329" href="#L329">329 </a>    <span class="type">int</span> <span class="hid">GetDirection</span>(<span class="type">int</span> <span class="hid">key</span>, <span class="type">int</span>[] <span class="hid">directions</span>){
+<a class="br" id="L330" href="#L330">330 </a>        <span class="type">int</span> <span class="hid">current</span> = <span class="hid">key</span>;
+<a class="br" id="L331" href="#L331">331 </a>        <span class="kwrd">foreach</span> (<span class="hid">direction</span>; <span class="hid">directions</span>){
+<a class="br" id="L332" href="#L332">332 </a>            <span class="hid">current</span> = <span class="hid">GetDirection</span>(<span class="hid">current</span>, <span class="hid">direction</span>);
+<a class="br" id="L333" href="#L333">333 </a>            <span class="kwrd">if</span> (<span class="hid">current</span> == -<span class="num">1</span>) { <span class="kwrd">break</span>; }
+<a class="br" id="L334" href="#L334">334 </a>        }
+<a class="br" id="L335" href="#L335">335 </a>        <span class="kwrd">return</span> <span class="hid">current</span>;
+<a class="br" id="L336" href="#L336">336 </a>    }
+<a class="br" id="L337" href="#L337">337 </a>
+<a class="br" id="L338" href="#L338">338 </a>    <span class="com">// Returns a list of every spot reachable/in the same connected component</span>
+<a class="br" id="L339" href="#L339">339 </a>    <span class="com">// as the given spot</span>
+<a class="br" id="L340" href="#L340">340 </a>    <span class="type">int</span>[] <span class="hid">GetConnectedComponent</span>(<span class="type">int</span> <span class="hid">key</span>){
+<a class="br" id="L341" href="#L341">341 </a>        <span class="kwrd">assert</span>(<span class="hid">IsValid</span>(<span class="hid">key</span>), <span class="str">&quot;Invalid key passed to GetConnectedComponent()&quot;</span>);
+<a class="br" id="L342" href="#L342">342 </a>
+<a class="br" id="L343" href="#L343">343 </a>        <span class="type">int</span>[] <span class="hid">keylist</span> = [<span class="hid">key</span>];
+<a class="br" id="L344" href="#L344">344 </a>        <span class="type">int</span>[] <span class="hid">processQueue</span> = [<span class="hid">key</span>];
+<a class="br" id="L345" href="#L345">345 </a>
+<a class="br" id="L346" href="#L346">346 </a>        <span class="kwrd">while</span> (<span class="hid">processQueue.length</span> &gt; <span class="num">0</span>){
+<a class="br" id="L347" href="#L347">347 </a>            <span class="com">// technically gonna do a stack not a queue</span>
+<a class="br" id="L348" href="#L348">348 </a>            <span class="com">// what? gonna sue?</span>
+<a class="br" id="L349" href="#L349">349 </a>            <span class="type">int</span> <span class="hid">process</span> = <span class="hid">processQueue</span>[$-<span class="num">1</span>];
+<a class="br" id="L350" href="#L350">350 </a>            <span class="hid">processQueue.length</span>--;
+<a class="br" id="L351" href="#L351">351 </a>            <span class="kwrd">foreach</span> (<span class="hid">adjacency</span>; <span class="hid">GetAdjacencies</span>(<span class="hid">process</span>)){
+<a class="br" id="L352" href="#L352">352 </a>                <span class="kwrd">if</span> (!<span class="hid">canFind</span>(<span class="hid">keylist</span>, <span class="hid">adjacency</span>)){
+<a class="br" id="L353" href="#L353">353 </a>                    <span class="hid">keylist</span> ~= <span class="hid">adjacency</span>;
+<a class="br" id="L354" href="#L354">354 </a>                    <span class="hid">processQueue</span> ~= <span class="hid">adjacency</span>;
+<a class="br" id="L355" href="#L355">355 </a>                }
+<a class="br" id="L356" href="#L356">356 </a>            }
+<a class="br" id="L357" href="#L357">357 </a>        }
+<a class="br" id="L358" href="#L358">358 </a>
+<a class="br" id="L359" href="#L359">359 </a>        <span class="kwrd">return</span> <span class="hid">keylist</span>;
+<a class="br" id="L360" href="#L360">360 </a>    }
+<a class="br" id="L361" href="#L361">361 </a>
+<a class="br" id="L362" href="#L362">362 </a>    <span class="type">bool</span> <span class="hid">IsLinked</span>(<span class="type">int</span> <span class="hid">key1</span>, <span class="type">int</span> <span class="hid">key2</span>){
+<a class="br" id="L363" href="#L363">363 </a>        <span class="kwrd">assert</span>(<span class="hid">IsValid</span>(<span class="hid">key1</span>) &amp;&amp; <span class="hid">IsValid</span>(<span class="hid">key2</span>), <span class="str">&quot;Invalid key passed to IsLinked()&quot;</span>);
+<a class="br" id="L364" href="#L364">364 </a>
+<a class="br" id="L365" href="#L365">365 </a>        <span class="kwrd">auto</span> <span class="hid">spot1</span> = <span class="hid">GetSpot</span>(<span class="hid">key1</span>).<span class="hid">GetComponent</span>!<a class="hid" title="engine.pieces.SpotComponent" href="engine.pieces.d.html#L529">SpotComponent</a>;
+<a class="br" id="L366" href="#L366">366 </a>        <span class="kwrd">if</span> (<span class="hid">spot1.isCardinal</span>){
+<a class="br" id="L367" href="#L367">367 </a>            <span class="kwrd">foreach</span>(<span class="hid">key</span>; <span class="hid">spot1.mAdjacencies.directions</span>){
+<a class="br" id="L368" href="#L368">368 </a>                <span class="kwrd">if</span> (<span class="hid">key</span> == <span class="hid">key2</span>){
+<a class="br" id="L369" href="#L369">369 </a>                    <span class="kwrd">return</span> <span class="kwrd">true</span>;
+<a class="br" id="L370" href="#L370">370 </a>                }
+<a class="br" id="L371" href="#L371">371 </a>            }
+<a class="br" id="L372" href="#L372">372 </a>            <span class="kwrd">return</span> <span class="kwrd">false</span>;
+<a class="br" id="L373" href="#L373">373 </a>        }
+<a class="br" id="L374" href="#L374">374 </a>        <span class="kwrd">else</span> {
+<a class="br" id="L375" href="#L375">375 </a>            <span class="kwrd">foreach</span>(<span class="hid">key</span>; <span class="hid">spot1.mAdjacencies.list</span>){
+<a class="br" id="L376" href="#L376">376 </a>                <span class="kwrd">if</span> (<span class="hid">key</span> == <span class="hid">key2</span>){
+<a class="br" id="L377" href="#L377">377 </a>                    <span class="kwrd">return</span> <span class="kwrd">true</span>;
+<a class="br" id="L378" href="#L378">378 </a>                }
+<a class="br" id="L379" href="#L379">379 </a>            }
+<a class="br" id="L380" href="#L380">380 </a>            <span class="kwrd">return</span> <span class="kwrd">false</span>;
+<a class="br" id="L381" href="#L381">381 </a>        }
+<a class="br" id="L382" href="#L382">382 </a>    }
+<a class="br" id="L383" href="#L383">383 </a>
+<a class="br" id="L384" href="#L384">384 </a>    <span class="com">// For enforcement</span>
+<a class="br" id="L385" href="#L385">385 </a>    <span class="type">bool</span> <span class="hid">IsCardinal</span>(<span class="type">int</span> <span class="hid">key</span>){
+<a class="br" id="L386" href="#L386">386 </a>        <span class="kwrd">assert</span>(<span class="hid">IsValid</span>(<span class="hid">key</span>), <span class="str">&quot;Invalid key passed to IsCardinal()&quot;</span>);
+<a class="br" id="L387" href="#L387">387 </a>
+<a class="br" id="L388" href="#L388">388 </a>        <span class="kwrd">auto</span> <span class="hid">spot</span> = <span class="hid">GetSpot</span>(<span class="hid">key</span>).<span class="hid">GetComponent</span>!<a class="hid" title="engine.pieces.SpotComponent" href="engine.pieces.d.html#L529">SpotComponent</a>;
+<a class="br" id="L389" href="#L389">389 </a>        <span class="kwrd">return</span> <span class="hid">spot.isCardinal</span>;
+<a class="br" id="L390" href="#L390">390 </a>    }
+<a class="br" id="L391" href="#L391">391 </a>
+<a class="br" id="L392" href="#L392">392 </a>    <span class="com">// The editor should be the only one accessing the linking</span>
+<a class="br" id="L393" href="#L393">393 </a>    <span class="com">// and unlinking methods</span>
+<a class="br" id="L394" href="#L394">394 </a>
+<a class="br" id="L395" href="#L395">395 </a>    <span class="com">// For the standard adjacency list implementation</span>
+<a class="br" id="L396" href="#L396">396 </a>    <span class="com">// Does nothing if a spot with cardinal directions is passed</span>
+<a class="br" id="L397" href="#L397">397 </a>    <span class="type">void</span> <span class="hid">LinkSpots</span>(<span class="type">int</span> <span class="hid">key1</span>, <span class="type">int</span> <span class="hid">key2</span>){
+<a class="br" id="L398" href="#L398">398 </a>        <span class="kwrd">assert</span>(<span class="hid">IsValid</span>(<span class="hid">key1</span>) &amp;&amp; <span class="hid">IsValid</span>(<span class="hid">key2</span>), <span class="str">&quot;Invalid key passed to LinkSpots()&quot;</span>);
+<a class="br" id="L399" href="#L399">399 </a>
+<a class="br" id="L400" href="#L400">400 </a>        <span class="kwrd">if</span> (!<span class="hid">IsCardinal</span>(<span class="hid">key1</span>) &amp;&amp; !<span class="hid">IsCardinal</span>(<span class="hid">key2</span>)){
+<a class="br" id="L401" href="#L401">401 </a>            <span class="kwrd">if</span> (!<span class="hid">IsLinked</span>(<span class="hid">key1</span>, <span class="hid">key2</span>)){
+<a class="br" id="L402" href="#L402">402 </a>                <span class="kwrd">auto</span> <span class="hid">spot1</span> = <span class="hid">GetSpot</span>(<span class="hid">key1</span>).<span class="hid">GetComponent</span>!<a class="hid" title="engine.pieces.SpotComponent" href="engine.pieces.d.html#L529">SpotComponent</a>;
+<a class="br" id="L403" href="#L403">403 </a>                <span class="hid">spot1.mAdjacencies.list</span> ~= <span class="hid">key2</span>;
+<a class="br" id="L404" href="#L404">404 </a>            }
+<a class="br" id="L405" href="#L405">405 </a>        }
+<a class="br" id="L406" href="#L406">406 </a>    }
+<a class="br" id="L407" href="#L407">407 </a>
+<a class="br" id="L408" href="#L408">408 </a>    <span class="type">void</span> <span class="hid">UnlinkSpots</span>(<span class="type">int</span> <span class="hid">key1</span>, <span class="type">int</span> <span class="hid">key2</span>){
+<a class="br" id="L409" href="#L409">409 </a>        <span class="kwrd">assert</span>(<span class="hid">IsValid</span>(<span class="hid">key1</span>) &amp;&amp; <span class="hid">IsValid</span>(<span class="hid">key2</span>), <span class="str">&quot;Invalid key passed to UnlinkSpots()&quot;</span>);
+<a class="br" id="L410" href="#L410">410 </a>
+<a class="br" id="L411" href="#L411">411 </a>        <span class="kwrd">if</span> (<span class="hid">IsLinked</span>(<span class="hid">key1</span>, <span class="hid">key2</span>)){
+<a class="br" id="L412" href="#L412">412 </a>            <span class="kwrd">auto</span> <span class="hid">spot1</span> = <span class="hid">GetSpot</span>(<span class="hid">key1</span>).<span class="hid">GetComponent</span>!<a class="hid" title="engine.pieces.SpotComponent" href="engine.pieces.d.html#L529">SpotComponent</a>;
+<a class="br" id="L413" href="#L413">413 </a>            <span class="kwrd">if</span> (<span class="hid">spot1.isCardinal</span>){
+<a class="br" id="L414" href="#L414">414 </a>                <span class="kwrd">foreach</span> (<span class="hid">i</span>; <span class="num">0</span>..<span class="num">4</span>){
+<a class="br" id="L415" href="#L415">415 </a>                    <span class="kwrd">if</span> (<span class="hid">spot1.mAdjacencies.directions</span>[<span class="hid">i</span>] == <span class="hid">key2</span>){
+<a class="br" id="L416" href="#L416">416 </a>                        <span class="hid">UnlinkDirection</span>(<span class="hid">key1</span>, <span class="hid">i</span>);
+<a class="br" id="L417" href="#L417">417 </a>                        <span class="kwrd">return</span>;
+<a class="br" id="L418" href="#L418">418 </a>                    }
+<a class="br" id="L419" href="#L419">419 </a>                }
+<a class="br" id="L420" href="#L420">420 </a>            }
+<a class="br" id="L421" href="#L421">421 </a>            <span class="kwrd">else</span> {
+<a class="br" id="L422" href="#L422">422 </a>                <span class="kwrd">foreach</span> (<span class="hid">i</span>, <span class="hid">key</span>; <span class="hid">spot1.mAdjacencies.list</span>){
+<a class="br" id="L423" href="#L423">423 </a>                    <span class="kwrd">if</span> (<span class="hid">key</span> == <span class="hid">key2</span>){
+<a class="br" id="L424" href="#L424">424 </a>                        <span class="hid">spot1.mAdjacencies.list</span>[<span class="hid">i</span>] = <span class="hid">spot1.mAdjacencies.list</span>[$-<span class="num">1</span>];
+<a class="br" id="L425" href="#L425">425 </a>                        <span class="hid">spot1.mAdjacencies.list.length</span>--;
+<a class="br" id="L426" href="#L426">426 </a>                        <span class="kwrd">return</span>;
+<a class="br" id="L427" href="#L427">427 </a>                    }
+<a class="br" id="L428" href="#L428">428 </a>                }
+<a class="br" id="L429" href="#L429">429 </a>            }
+<a class="br" id="L430" href="#L430">430 </a>        }
+<a class="br" id="L431" href="#L431">431 </a>    }
+<a class="br" id="L432" href="#L432">432 </a>
+<a class="br" id="L433" href="#L433">433 </a>    <span class="com">// For the cardinal adjacencies implementation</span>
+<a class="br" id="L434" href="#L434">434 </a>    <span class="com">// Should always be doubly linked; if spot A has spot B</span>
+<a class="br" id="L435" href="#L435">435 </a>    <span class="com">// stored to its EAST, B should have A stored to its WEST</span>
+<a class="br" id="L436" href="#L436">436 </a>    <span class="com">// Overwrites stored direction, if there is any</span>
+<a class="br" id="L437" href="#L437">437 </a>    <span class="type">void</span> <span class="hid">LinkByDirection</span>(<span class="type">int</span> <span class="hid">key1</span>, <span class="type">int</span> <span class="hid">key2</span>, <span class="type">int</span> <span class="hid">direction</span>){
+<a class="br" id="L438" href="#L438">438 </a>        <span class="kwrd">assert</span>(<span class="hid">IsValid</span>(<span class="hid">key1</span>) &amp;&amp; <span class="hid">IsValid</span>(<span class="hid">key2</span>), <span class="str">&quot;Invalid key passed to LinkByDirection()&quot;</span>);
+<a class="br" id="L439" href="#L439">439 </a>        <span class="kwrd">assert</span>(<span class="hid">direction</span> &gt;= <span class="num">0</span> &amp;&amp; <span class="hid">direction</span> &lt;= <span class="num">3</span>, <span class="str">&quot;Invalid direction&quot;</span>);
+<a class="br" id="L440" href="#L440">440 </a>
+<a class="br" id="L441" href="#L441">441 </a>        <span class="kwrd">if</span> (<span class="hid">IsCardinal</span>(<span class="hid">key1</span>) &amp;&amp; <span class="hid">IsCardinal</span>(<span class="hid">key2</span>)){
+<a class="br" id="L442" href="#L442">442 </a>            <span class="kwrd">auto</span> <span class="hid">spot1</span> = <span class="hid">GetSpot</span>(<span class="hid">key1</span>).<span class="hid">GetComponent</span>!<a class="hid" title="engine.pieces.SpotComponent" href="engine.pieces.d.html#L529">SpotComponent</a>;
+<a class="br" id="L443" href="#L443">443 </a>            <span class="kwrd">auto</span> <span class="hid">spot2</span> = <span class="hid">GetSpot</span>(<span class="hid">key2</span>).<span class="hid">GetComponent</span>!<a class="hid" title="engine.pieces.SpotComponent" href="engine.pieces.d.html#L529">SpotComponent</a>;
+<a class="br" id="L444" href="#L444">444 </a>            <span class="kwrd">foreach</span> (<span class="hid">d</span>; <span class="num">0</span> .. <span class="num">4</span>) {
+<a class="br" id="L445" href="#L445">445 </a>                <span class="kwrd">if</span> (<span class="hid">spot1.mAdjacencies.directions</span>[<span class="hid">d</span>] == <span class="hid">key2</span>) <span class="hid">UnlinkDirection</span>(<span class="hid">key1</span>, <span class="hid">d</span>);
+<a class="br" id="L446" href="#L446">446 </a>                <span class="kwrd">if</span> (<span class="hid">spot2.mAdjacencies.directions</span>[<span class="hid">d</span>] == <span class="hid">key1</span>) <span class="hid">UnlinkDirection</span>(<span class="hid">key2</span>, <span class="hid">d</span>);
+<a class="br" id="L447" href="#L447">447 </a>            }
+<a class="br" id="L448" href="#L448">448 </a>
+<a class="br" id="L449" href="#L449">449 </a>            <span class="type">int</span> <span class="hid">opposite</span> = (<span class="hid">direction</span> + <span class="num">2</span>) % <span class="num">4</span>;
+<a class="br" id="L450" href="#L450">450 </a>            <span class="hid">UnlinkDirection</span>(<span class="hid">key1</span>, <span class="hid">direction</span>);
+<a class="br" id="L451" href="#L451">451 </a>            <span class="hid">UnlinkDirection</span>(<span class="hid">key2</span>, <span class="hid">opposite</span>);
+<a class="br" id="L452" href="#L452">452 </a>
+<a class="br" id="L453" href="#L453">453 </a>            <span class="hid">spot1.mAdjacencies.directions</span>[<span class="hid">direction</span>] = <span class="hid">key2</span>;
+<a class="br" id="L454" href="#L454">454 </a>            <span class="hid">spot2.mAdjacencies.directions</span>[<span class="hid">opposite</span>] = <span class="hid">key1</span>;
+<a class="br" id="L455" href="#L455">455 </a>        }
+<a class="br" id="L456" href="#L456">456 </a>    }
+<a class="br" id="L457" href="#L457">457 </a>
+<a class="br" id="L458" href="#L458">458 </a>    <span class="type">void</span> <span class="hid">UnlinkDirection</span>(<span class="type">int</span> <span class="hid">key</span>, <span class="type">int</span> <span class="hid">direction</span>){
+<a class="br" id="L459" href="#L459">459 </a>        <span class="kwrd">assert</span>(<span class="hid">IsValid</span>(<span class="hid">key</span>), <span class="str">&quot;Invalid key passed to UnlinkDirection()&quot;</span>);
+<a class="br" id="L460" href="#L460">460 </a>        <span class="kwrd">assert</span>(<span class="hid">direction</span> &gt;= <span class="num">0</span> &amp;&amp; <span class="hid">direction</span> &lt;= <span class="num">3</span>, <span class="str">&quot;Invalid direction&quot;</span>);
+<a class="br" id="L461" href="#L461">461 </a>        
+<a class="br" id="L462" href="#L462">462 </a>        <span class="kwrd">if</span> (<span class="hid">IsCardinal</span>(<span class="hid">key</span>)){
+<a class="br" id="L463" href="#L463">463 </a>            <span class="kwrd">auto</span> <span class="hid">spot1</span> = <span class="hid">GetSpot</span>(<span class="hid">key</span>).<span class="hid">GetComponent</span>!<a class="hid" title="engine.pieces.SpotComponent" href="engine.pieces.d.html#L529">SpotComponent</a>;
+<a class="br" id="L464" href="#L464">464 </a>            <span class="type">int</span> <span class="hid">key2</span> = <span class="hid">spot1.mAdjacencies.directions</span>[<span class="hid">direction</span>];
+<a class="br" id="L465" href="#L465">465 </a>            <span class="kwrd">if</span> (<span class="hid">key2</span> != -<span class="num">1</span>){
+<a class="br" id="L466" href="#L466">466 </a>                <span class="kwrd">auto</span> <span class="hid">spot2</span> = <span class="hid">GetSpot</span>(<span class="hid">key2</span>).<span class="hid">GetComponent</span>!<a class="hid" title="engine.pieces.SpotComponent" href="engine.pieces.d.html#L529">SpotComponent</a>;
+<a class="br" id="L467" href="#L467">467 </a>                <span class="com">// If spot1 points to spot2, spot2 should be pointing to spot1</span>
+<a class="br" id="L468" href="#L468">468 </a>                <span class="hid">spot1.mAdjacencies.directions</span>[<span class="hid">direction</span>] = -<span class="num">1</span>;
+<a class="br" id="L469" href="#L469">469 </a>                <span class="type">int</span> <span class="hid">opposite</span> = (<span class="hid">direction</span> + <span class="num">2</span>) % <span class="num">4</span>;
+<a class="br" id="L470" href="#L470">470 </a>                <span class="hid">spot2.mAdjacencies.directions</span>[<span class="hid">opposite</span>] = -<span class="num">1</span>;
+<a class="br" id="L471" href="#L471">471 </a>            }
+<a class="br" id="L472" href="#L472">472 </a>        }
+<a class="br" id="L473" href="#L473">473 </a>    }
+<a class="br" id="L474" href="#L474">474 </a>
+<a class="br" id="L475" href="#L475">475 </a>    <span class="hid">GameObject</span>[] <span class="hid">GetPiecesAtSpot</span>(<span class="type">int</span> <span class="hid">key</span>){
+<a class="br" id="L476" href="#L476">476 </a>        <span class="kwrd">auto</span> <span class="hid">spot</span> = <span class="hid">GetSpot</span>(<span class="hid">key</span>);
+<a class="br" id="L477" href="#L477">477 </a>        <span class="kwrd">if</span> (!<span class="hid">spot</span>){
+<a class="br" id="L478" href="#L478">478 </a>            <span class="kwrd">return</span> <span class="kwrd">null</span>;
+<a class="br" id="L479" href="#L479">479 </a>        }
+<a class="br" id="L480" href="#L480">480 </a>        <span class="kwrd">return</span> <span class="hid">spot.GetComponent</span>!<a class="hid" title="engine.pieces.SpotComponent.mPieces" href="engine.pieces.d.html#L541">SpotComponent.mPieces</a>;
+<a class="br" id="L481" href="#L481">481 </a>    }
+<a class="br" id="L482" href="#L482">482 </a>
+<a class="br" id="L483" href="#L483">483 </a>    <span class="com">/// Returns whether there exist any pieces assigned to this spot.</span>
+<a class="br" id="L484" href="#L484">484 </a>    <span class="com">/// If the provided key is invalid, returns true (i.e., an invalid</span>
+<a class="br" id="L485" href="#L485">485 </a>    <span class="com">/// spot is consider &quot;occupied&quot;)</span>
+<a class="br" id="L486" href="#L486">486 </a>    <span class="type">bool</span> <span class="hid">IsSpotOccupied</span>(<span class="type">int</span> <span class="hid">key</span>){
+<a class="br" id="L487" href="#L487">487 </a>        <span class="kwrd">if</span>(!<span class="hid">IsValid</span>(<span class="hid">key</span>)) <span class="kwrd">return</span> <span class="kwrd">true</span>;
+<a class="br" id="L488" href="#L488">488 </a>        <span class="hid">GameObject</span>[] <span class="hid">pieces</span> = <span class="hid">GetPiecesAtSpot</span>(<span class="hid">key</span>);
+<a class="br" id="L489" href="#L489">489 </a>        <span class="kwrd">return</span> <span class="hid">pieces.length</span> &gt; <span class="num">0</span>;
+<a class="br" id="L490" href="#L490">490 </a>    }
+<a class="br" id="L491" href="#L491">491 </a>
+<a class="br" id="L492" href="#L492">492 </a>    <span class="com">// Use GetSpots if you really need to reference spot objects directly</span>
+<a class="br" id="L493" href="#L493">493 </a>    <span class="type">int</span>[] <span class="hid">GetSpotsAtPoint</span>(<span class="hid">Vector2</span> <span class="hid">mousePos</span>){
+<a class="br" id="L494" href="#L494">494 </a>        <span class="type">int</span>[] <span class="hid">keys</span>;
+<a class="br" id="L495" href="#L495">495 </a>        <span class="kwrd">foreach</span>(<span class="type">int</span> <span class="hid">key</span>, <span class="hid">GameObject</span> <span class="hid">spotObj</span>; <span class="hid">mSpots</span>){
+<a class="br" id="L496" href="#L496">496 </a>            <span class="kwrd">if</span>(<span class="hid">PointInRect</span>(<span class="hid">mousePos</span>, <span class="hid">spotObj.transform.GetRect</span>())){
+<a class="br" id="L497" href="#L497">497 </a>                <span class="hid">keys</span> ~= <span class="hid">key</span>;
+<a class="br" id="L498" href="#L498">498 </a>            }
+<a class="br" id="L499" href="#L499">499 </a>        }
+<a class="br" id="L500" href="#L500">500 </a>        <span class="kwrd">return</span> <span class="hid">keys</span>;
+<a class="br" id="L501" href="#L501">501 </a>    }
+<a class="br" id="L502" href="#L502">502 </a>
+<a class="br" id="L503" href="#L503">503 </a>    <span class="type">void</span> <span class="hid">Update</span>(){
+<a class="br" id="L504" href="#L504">504 </a>    }
+<a class="br" id="L505" href="#L505">505 </a>
+<a class="br" id="L506" href="#L506">506 </a>    <span class="type">void</span> <span class="hid">Render</span>(<span class="hid">SDL_Renderer</span>* <span class="hid">r</span>, <span class="hid">SDL_FRect</span>* <span class="hid">camera</span>){
+<a class="br" id="L507" href="#L507">507 </a>        <span class="kwrd">foreach</span>(<span class="hid">spotObj</span>; <span class="hid">mSpots</span>){
+<a class="br" id="L508" href="#L508">508 </a>            <span class="kwrd">if</span> (<span class="hid">spotObj.InBounds</span>(<span class="hid">camera</span>)){
+<a class="br" id="L509" href="#L509">509 </a>                <span class="kwrd">auto</span> <span class="hid">spotComp</span> = <span class="hid">spotObj.GetComponent</span>!<a class="hid" title="engine.pieces.SpotComponent" href="engine.pieces.d.html#L529">SpotComponent</a>;
+<a class="br" id="L510" href="#L510">510 </a>                <span class="hid">spotObj.Render</span>(<span class="hid">r</span>, <span class="hid">camera</span>);
+<a class="br" id="L511" href="#L511">511 </a>            }
+<a class="br" id="L512" href="#L512">512 </a>        }
+<a class="br" id="L513" href="#L513">513 </a>    }
+<a class="br" id="L514" href="#L514">514 </a>}
+<a class="br" id="L515" href="#L515">515 </a>
+<a class="br" id="L516" href="#L516">516 </a><span class="com">// Exposes spot graph to scene tree for rendering. Meant to be very simple</span>
+<a class="br" id="L517" href="#L517">517 </a><span class="kwrd">class</span> <a class="hid" title="engine.pieces.SpotRenderer" href="engine.pieces.d.html#L517">SpotRenderer</a> : <span class="hid">IComponent</span> {
+<a class="br" id="L518" href="#L518">518 </a>    <span class="type">void</span> <span class="hid">Update</span>(){
+<a class="br" id="L519" href="#L519">519 </a>    }
+<a class="br" id="L520" href="#L520">520 </a>    <span class="type">void</span> <span class="hid">Render</span>(<span class="hid">SDL_Renderer</span>* <span class="hid">r</span>, <span class="hid">SDL_FRect</span>* <span class="hid">camera</span>){
+<a class="br" id="L521" href="#L521">521 </a>        <span class="hid">gSpotGraph.Render</span>(<span class="hid">r</span>, <span class="hid">camera</span>);
+<a class="br" id="L522" href="#L522">522 </a>    }
+<a class="br" id="L523" href="#L523">523 </a>}
+<a class="br" id="L524" href="#L524">524 </a>
+<a class="br" id="L525" href="#L525">525 </a><span class="com">// Cardinal adjacencies are stored by key in clockwise order;</span>
+<a class="br" id="L526" href="#L526">526 </a><span class="com">// use -1 for no connection in that direction</span>
+<a class="br" id="L527" href="#L527">527 </a><span class="kwrd">enum</span> {<a class="hid" title="engine.pieces.NORTH" href="engine.pieces.d.html#L527">NORTH</a>, <span class="hid">EAST</span>, <span class="hid">SOUTH</span>, <span class="hid">WEST</span>}
+<a class="br" id="L528" href="#L528">528 </a>
+<a class="br" id="L529" href="#L529">529 </a><span class="kwrd">class</span> <a class="hid" title="engine.pieces.SpotComponent" href="engine.pieces.d.html#L529">SpotComponent</a> : <span class="hid">IComponent</span> {
+<a class="br" id="L530" href="#L530">530 </a>    <span class="kwrd">private</span>:
+<a class="br" id="L531" href="#L531">531 </a>    <span class="hid">GameObject</span> <span class="hid">mOwner</span>;
+<a class="br" id="L532" href="#L532">532 </a>    
+<a class="br" id="L533" href="#L533">533 </a>    <span class="type">bool</span> <span class="hid">isCardinal</span> = <span class="kwrd">false</span>;
+<a class="br" id="L534" href="#L534">534 </a>    <span class="kwrd">union</span> <span class="hid">AdjacencyType</span>{
+<a class="br" id="L535" href="#L535">535 </a>        <span class="type">int</span>[] <span class="hid">list</span>;
+<a class="br" id="L536" href="#L536">536 </a>        <span class="type">int</span>[<span class="num">4</span>] <span class="hid">directions</span>;
+<a class="br" id="L537" href="#L537">537 </a>    }
+<a class="br" id="L538" href="#L538">538 </a>
+<a class="br" id="L539" href="#L539">539 </a>    <span class="hid">AdjacencyType</span> <span class="hid">mAdjacencies</span>;
+<a class="br" id="L540" href="#L540">540 </a>
+<a class="br" id="L541" href="#L541">541 </a>    <span class="hid">GameObject</span>[] <span class="hid">mPieces</span>;
+<a class="br" id="L542" href="#L542">542 </a>
+<a class="br" id="L543" href="#L543">543 </a>    <span class="kwrd">public</span>:
+<a class="br" id="L544" href="#L544">544 </a>    <span class="kwrd">this</span>(<span class="hid">GameObject</span> <span class="hid">owner</span>, <span class="hid">JSONValue</span>[] <span class="hid">adjacencies</span>, <span class="type">bool</span> <span class="hid">cardinal</span>){
+<a class="br" id="L545" href="#L545">545 </a>        <span class="hid">mOwner</span> = <span class="hid">owner</span>;
+<a class="br" id="L546" href="#L546">546 </a>        <span class="kwrd">if</span> (<span class="hid">cardinal</span>){
+<a class="br" id="L547" href="#L547">547 </a>            <span class="hid">isCardinal</span> = <span class="kwrd">true</span>;
+<a class="br" id="L548" href="#L548">548 </a>            <span class="com">// Should only be 4 ints if set to be cardinal directions</span>
+<a class="br" id="L549" href="#L549">549 </a>            <span class="kwrd">foreach</span>(<span class="hid">i</span>, <span class="hid">key</span>; <span class="hid">adjacencies</span>){
+<a class="br" id="L550" href="#L550">550 </a>                <span class="hid">mAdjacencies.directions</span>[<span class="hid">i</span>] = <span class="hid">key.get</span>!<span class="type">int</span>;
+<a class="br" id="L551" href="#L551">551 </a>            }
+<a class="br" id="L552" href="#L552">552 </a>        }
+<a class="br" id="L553" href="#L553">553 </a>        <span class="kwrd">else</span> {
+<a class="br" id="L554" href="#L554">554 </a>            <span class="kwrd">foreach</span>(<span class="hid">i</span>; <span class="hid">adjacencies</span>){
+<a class="br" id="L555" href="#L555">555 </a>                <span class="hid">mAdjacencies.list</span> ~= <span class="hid">i.get</span>!<span class="type">int</span>;
+<a class="br" id="L556" href="#L556">556 </a>            }
+<a class="br" id="L557" href="#L557">557 </a>        }
+<a class="br" id="L558" href="#L558">558 </a>    }
+<a class="br" id="L559" href="#L559">559 </a>
+<a class="br" id="L560" href="#L560">560 </a>    <span class="com">// Mostly leaving for editor to easily save; engine will use SpotGraph</span>
+<a class="br" id="L561" href="#L561">561 </a>    <span class="com">// to access and utilize adjacency list</span>
+<a class="br" id="L562" href="#L562">562 </a>    <span class="type">int</span>[] <span class="hid">GetAdjacencies</span>(){
+<a class="br" id="L563" href="#L563">563 </a>        <span class="kwrd">if</span> (<span class="hid">isCardinal</span>){
+<a class="br" id="L564" href="#L564">564 </a>            <span class="kwrd">return</span> <span class="hid">mAdjacencies.directions</span>;
+<a class="br" id="L565" href="#L565">565 </a>        }
+<a class="br" id="L566" href="#L566">566 </a>        <span class="kwrd">return</span> <span class="hid">mAdjacencies.list</span>;
+<a class="br" id="L567" href="#L567">567 </a>    }
+<a class="br" id="L568" href="#L568">568 </a>
+<a class="br" id="L569" href="#L569">569 </a>    <span class="type">bool</span> <span class="hid">IsCardinal</span>(){
+<a class="br" id="L570" href="#L570">570 </a>        <span class="kwrd">return</span> <span class="hid">isCardinal</span>;
+<a class="br" id="L571" href="#L571">571 </a>    }
+<a class="br" id="L572" href="#L572">572 </a>
+<a class="br" id="L573" href="#L573">573 </a>    <span class="type">void</span> <span class="hid">Update</span>(){
+<a class="br" id="L574" href="#L574">574 </a>    }
+<a class="br" id="L575" href="#L575">575 </a>}
+<a class="br" id="L576" href="#L576">576 </a>
+<a class="br" id="L577" href="#L577">577 </a><span class="kwrd">class</span> <a class="hid" title="engine.pieces.DieComponent" href="engine.pieces.d.html#L577">DieComponent</a> : <span class="hid">IComponent</span> {
+<a class="br" id="L578" href="#L578">578 </a>    <span class="kwrd">private</span>:
+<a class="br" id="L579" href="#L579">579 </a>    <span class="hid">GameObject</span> <span class="hid">mOwner</span>;
+<a class="br" id="L580" href="#L580">580 </a>    <span class="com">// Utilizes phobos std.random.dice() method. mValues is face values</span>
+<a class="br" id="L581" href="#L581">581 </a>    <span class="com">// (or tags, if using symbols), and mChances is the weighted probabilities</span>
+<a class="br" id="L582" href="#L582">582 </a>    <span class="com">// of each corresponding face.</span>
+<a class="br" id="L583" href="#L583">583 </a>    <span class="com">// mValues &amp; mChances must have the same length! (Enforce in editor?)</span>
+<a class="br" id="L584" href="#L584">584 </a>    <span class="com">// NOTE: weighted probabilities in dice() can add to any value; consider</span>
+<a class="br" id="L585" href="#L585">585 </a>    <span class="com">// how we want to specify choosing probabilities in the editor.</span>
+<a class="br" id="L586" href="#L586">586 </a>    <span class="type">int</span>[] <span class="hid">mValues</span>;
+<a class="br" id="L587" href="#L587">587 </a>    <span class="type">int</span>[] <span class="hid">mChances</span>;
+<a class="br" id="L588" href="#L588">588 </a>    <span class="com">// Index of the side to render. </span>
+<a class="br" id="L589" href="#L589">589 </a>    <span class="hid">size_t</span> <span class="hid">currentFace</span> = <span class="num">0</span>;
+<a class="br" id="L590" href="#L590">590 </a>    <span class="com">// Potentially separate out; used to specify texture region</span>
+<a class="br" id="L591" href="#L591">591 </a>    <span class="type">float</span> <span class="hid">faceWidth</span>;
+<a class="br" id="L592" href="#L592">592 </a>    <span class="type">float</span> <span class="hid">faceHeight</span>;
+<a class="br" id="L593" href="#L593">593 </a>    <span class="type">int</span> <span class="hid">faceRowWidth</span>;
+<a class="br" id="L594" href="#L594">594 </a>
+<a class="br" id="L595" href="#L595">595 </a>    <span class="type">void</span> <span class="hid">SetFace</span>(<span class="hid">size_t</span> <span class="hid">index</span>){
+<a class="br" id="L596" href="#L596">596 </a>        <span class="kwrd">auto</span> <span class="hid">texture</span> = <span class="hid">mOwner.GetComponent</span>!<span class="hid">TextureComponent</span>;
+<a class="br" id="L597" href="#L597">597 </a>        <span class="kwrd">if</span> (<span class="hid">texture</span>){
+<a class="br" id="L598" href="#L598">598 </a>            <span class="hid">currentFace</span> = <span class="hid">index</span>;
+<a class="br" id="L599" href="#L599">599 </a>            <span class="hid">size_t</span> <span class="hid">r</span> = <span class="hid">currentFace</span> / <span class="hid">faceRowWidth</span>;
+<a class="br" id="L600" href="#L600">600 </a>            <span class="hid">size_t</span> <span class="hid">c</span> = <span class="hid">currentFace</span> % <span class="hid">faceRowWidth</span>;
+<a class="br" id="L601" href="#L601">601 </a>            <span class="hid">texture.SetRegion</span>(<span class="hid">SDL_FRect</span>(<span class="hid">c</span>*<span class="hid">faceWidth</span>,<span class="hid">r</span>*<span class="hid">faceHeight</span>,<span class="hid">faceWidth</span>,<span class="hid">faceHeight</span>));
+<a class="br" id="L602" href="#L602">602 </a>        }
+<a class="br" id="L603" href="#L603">603 </a>    }
+<a class="br" id="L604" href="#L604">604 </a>
+<a class="br" id="L605" href="#L605">605 </a>    <span class="kwrd">public</span>:
+<a class="br" id="L606" href="#L606">606 </a>    <span class="kwrd">this</span>(<span class="hid">GameObject</span> <span class="hid">owner</span>, <span class="type">int</span>[] <span class="hid">values</span>, <span class="type">int</span>[] <span class="hid">chances</span>, <span class="type">float</span> <span class="hid">w</span>, <span class="type">float</span> <span class="hid">h</span>, <span class="type">int</span> <span class="hid">row</span>){
+<a class="br" id="L607" href="#L607">607 </a>        <span class="hid">mOwner</span> = <span class="hid">owner</span>;
+<a class="br" id="L608" href="#L608">608 </a>        <span class="hid">mValues</span> = <span class="hid">values</span>;
+<a class="br" id="L609" href="#L609">609 </a>        <span class="hid">mChances</span> = <span class="hid">chances</span>;
+<a class="br" id="L610" href="#L610">610 </a>        <span class="hid">faceWidth</span> = <span class="hid">w</span>;
+<a class="br" id="L611" href="#L611">611 </a>        <span class="hid">faceHeight</span> = <span class="hid">h</span>;
+<a class="br" id="L612" href="#L612">612 </a>        <span class="hid">faceRowWidth</span> = <span class="hid">row</span>;
+<a class="br" id="L613" href="#L613">613 </a>        <span class="hid">SetFace</span>(<span class="num">0</span>);
+<a class="br" id="L614" href="#L614">614 </a>    }
+<a class="br" id="L615" href="#L615">615 </a>
+<a class="br" id="L616" href="#L616">616 </a>    <span class="com">// Uses default rndGen, not seeded</span>
+<a class="br" id="L617" href="#L617">617 </a>    <span class="type">int</span> <span class="hid">Roll</span>(){
+<a class="br" id="L618" href="#L618">618 </a>        <span class="hid">currentFace</span> = <span class="hid">dice</span>(<span class="hid">mChances</span>);
+<a class="br" id="L619" href="#L619">619 </a>        <span class="hid">SetFace</span>(<span class="hid">currentFace</span>);
+<a class="br" id="L620" href="#L620">620 </a>        <span class="kwrd">return</span> <span class="hid">mValues</span>[<span class="hid">currentFace</span>];
+<a class="br" id="L621" href="#L621">621 </a>    }
+<a class="br" id="L622" href="#L622">622 </a>    <span class="type">int</span> <span class="hid">GetValue</span>(){
+<a class="br" id="L623" href="#L623">623 </a>        <span class="kwrd">return</span> <span class="hid">mValues</span>[<span class="hid">currentFace</span>];
+<a class="br" id="L624" href="#L624">624 </a>    }
+<a class="br" id="L625" href="#L625">625 </a>    <span class="type">int</span>[] <span class="hid">GetValues</span>() {
+<a class="br" id="L626" href="#L626">626 </a>        <span class="kwrd">return</span> <span class="hid">mValues</span>;
+<a class="br" id="L627" href="#L627">627 </a>    }
+<a class="br" id="L628" href="#L628">628 </a>    <span class="type">int</span>[] <span class="hid">GetChances</span>() {
+<a class="br" id="L629" href="#L629">629 </a>        <span class="kwrd">return</span> <span class="hid">mChances</span>;
+<a class="br" id="L630" href="#L630">630 </a>    }
+<a class="br" id="L631" href="#L631">631 </a>    <span class="type">float</span> <span class="hid">GetFaceWidth</span>() {
+<a class="br" id="L632" href="#L632">632 </a>        <span class="kwrd">return</span> <span class="hid">faceWidth</span>;
+<a class="br" id="L633" href="#L633">633 </a>    }
+<a class="br" id="L634" href="#L634">634 </a>    <span class="type">float</span> <span class="hid">GetFaceHeight</span>() {
+<a class="br" id="L635" href="#L635">635 </a>        <span class="kwrd">return</span> <span class="hid">faceHeight</span>;
+<a class="br" id="L636" href="#L636">636 </a>    }
+<a class="br" id="L637" href="#L637">637 </a>    <span class="type">int</span> <span class="hid">GetFaceRowWidth</span>() {
+<a class="br" id="L638" href="#L638">638 </a>        <span class="kwrd">return</span> <span class="hid">faceRowWidth</span>;
+<a class="br" id="L639" href="#L639">639 </a>    }
+<a class="br" id="L640" href="#L640">640 </a>
+<a class="br" id="L641" href="#L641">641 </a>    <span class="com">// Set dice to a given face</span>
+<a class="br" id="L642" href="#L642">642 </a>    <span class="type">void</span> <span class="hid">Choose</span>(<span class="hid">size_t</span> <span class="hid">face</span>){
+<a class="br" id="L643" href="#L643">643 </a>        <span class="hid">currentFace</span> = <span class="hid">face</span>;
+<a class="br" id="L644" href="#L644">644 </a>        <span class="hid">SetFace</span>(<span class="hid">currentFace</span>);
+<a class="br" id="L645" href="#L645">645 </a>    }
+<a class="br" id="L646" href="#L646">646 </a>
+<a class="br" id="L647" href="#L647">647 </a>    <span class="type">void</span> <span class="hid">Update</span>(){
+<a class="br" id="L648" href="#L648">648 </a>    }
+<a class="br" id="L649" href="#L649">649 </a>}
+<a class="br" id="L650" href="#L650">650 </a>
+<a class="br" id="L651" href="#L651">651 </a><span class="com">// Mainly for cards, but can abstractly be any container of pieces</span>
+<a class="br" id="L652" href="#L652">652 </a><span class="com">// (such as a bag pieces are drawn from without looking)</span>
+<a class="br" id="L653" href="#L653">653 </a><span class="kwrd">class</span> <a class="hid" title="engine.pieces.DeckComponent" href="engine.pieces.d.html#L653">DeckComponent</a> : <span class="hid">IComponent</span> {
+<a class="br" id="L654" href="#L654">654 </a>    <span class="kwrd">private</span>:
+<a class="br" id="L655" href="#L655">655 </a>    <span class="hid">GameObject</span> <span class="hid">mOwner</span>;
+<a class="br" id="L656" href="#L656">656 </a>    <span class="com">// Utilizes a dynamic array as a stack of &quot;cards&quot;. </span>
+<a class="br" id="L657" href="#L657">657 </a>    <span class="hid">GameObject</span>[] <span class="hid">mCards</span>;
+<a class="br" id="L658" href="#L658">658 </a>
+<a class="br" id="L659" href="#L659">659 </a>    <span class="kwrd">public</span>:
+<a class="br" id="L660" href="#L660">660 </a>    <span class="kwrd">this</span>(<span class="hid">GameObject</span> <span class="hid">owner</span>){
+<a class="br" id="L661" href="#L661">661 </a>        <span class="hid">mOwner</span> = <span class="hid">owner</span>;
+<a class="br" id="L662" href="#L662">662 </a>        <span class="com">// Unsure on how to structure loading gameobjects in a deck</span>
+<a class="br" id="L663" href="#L663">663 </a>        <span class="com">// list as children in scene tree file?</span>
+<a class="br" id="L664" href="#L664">664 </a>    }
+<a class="br" id="L665" href="#L665">665 </a>
+<a class="br" id="L666" href="#L666">666 </a>    <span class="type">void</span> <span class="hid">Shuffle</span>(){
+<a class="br" id="L667" href="#L667">667 </a>        <span class="hid">mCards.randomShuffle</span>();
+<a class="br" id="L668" href="#L668">668 </a>    }
+<a class="br" id="L669" href="#L669">669 </a>
+<a class="br" id="L670" href="#L670">670 </a>    <span class="com">// Removes &quot;card&quot; from end of list and returns it; responsibility</span>
+<a class="br" id="L671" href="#L671">671 </a>    <span class="com">// of developer to manage returned reference.</span>
+<a class="br" id="L672" href="#L672">672 </a>    <span class="com">// (Insert in scene tree?)</span>
+<a class="br" id="L673" href="#L673">673 </a>    <span class="hid">GameObject</span> <span class="hid">Draw</span>(){
+<a class="br" id="L674" href="#L674">674 </a>        <span class="kwrd">if</span> (<span class="hid">mCards.length</span> &lt; <span class="num">1</span>){
+<a class="br" id="L675" href="#L675">675 </a>            <span class="kwrd">return</span> <span class="kwrd">null</span>;
+<a class="br" id="L676" href="#L676">676 </a>        }
+<a class="br" id="L677" href="#L677">677 </a>        <span class="hid">GameObject</span> <span class="hid">draw</span> = <span class="hid">mCards</span>[$-<span class="num">1</span>];
+<a class="br" id="L678" href="#L678">678 </a>        <span class="hid">mCards.length</span>--;
+<a class="br" id="L679" href="#L679">679 </a>        <span class="kwrd">return</span> <span class="hid">draw</span>;
+<a class="br" id="L680" href="#L680">680 </a>    }
+<a class="br" id="L681" href="#L681">681 </a>
+<a class="br" id="L682" href="#L682">682 </a>    <span class="type">void</span> <span class="hid">Add</span>(<span class="hid">GameObject</span> <span class="hid">newPiece</span>){
+<a class="br" id="L683" href="#L683">683 </a>        <span class="hid">mCards</span> ~= <span class="hid">newPiece</span>;
+<a class="br" id="L684" href="#L684">684 </a>    }
+<a class="br" id="L685" href="#L685">685 </a>
+<a class="br" id="L686" href="#L686">686 </a>    <span class="com">// Potential TODO: Find or SearchAndRemove;</span>
+<a class="br" id="L687" href="#L687">687 </a>    <span class="com">// check for a card or game object with a certain quality</span>
+<a class="br" id="L688" href="#L688">688 </a>    <span class="com">// (Depends on what conditions we want to be searchable)</span>
+<a class="br" id="L689" href="#L689">689 </a>
+<a class="br" id="L690" href="#L690">690 </a>    <span class="type">void</span> <span class="hid">Update</span>(){
+<a class="br" id="L691" href="#L691">691 </a>    }
+<a class="br" id="L692" href="#L692">692 </a>}
+<a class="br" id="L693" href="#L693">693 </a>
+<a class="br" id="L694" href="#L694">694 </a><span class="com">// Basic game object that displays a backside and face</span>
+<a class="br" id="L695" href="#L695">695 </a><span class="kwrd">class</span> <a class="hid" title="engine.pieces.CardComponent" href="engine.pieces.d.html#L695">CardComponent</a> : <span class="hid">IComponent</span> {
+<a class="br" id="L696" href="#L696">696 </a>    <span class="kwrd">private</span>:
+<a class="br" id="L697" href="#L697">697 </a>    <span class="hid">GameObject</span> <span class="hid">mOwner</span>;
+<a class="br" id="L698" href="#L698">698 </a>    <span class="type">bool</span> <span class="hid">mFaceDown</span>;
+<a class="br" id="L699" href="#L699">699 </a>
+<a class="br" id="L700" href="#L700">700 </a>    <span class="kwrd">public</span>:
+<a class="br" id="L701" href="#L701">701 </a>    <span class="kwrd">this</span>(<span class="hid">GameObject</span> <span class="hid">owner</span>, <span class="type">bool</span> <span class="hid">facing</span>){
+<a class="br" id="L702" href="#L702">702 </a>        <span class="hid">mOwner</span> = <span class="hid">owner</span>;
+<a class="br" id="L703" href="#L703">703 </a>        <span class="hid">mFaceDown</span> = <span class="hid">facing</span>;
+<a class="br" id="L704" href="#L704">704 </a>    }
+<a class="br" id="L705" href="#L705">705 </a>
+<a class="br" id="L706" href="#L706">706 </a>    <span class="com">// Currently, flipping to facedown overwrites the texture component</span>
+<a class="br" id="L707" href="#L707">707 </a>    <span class="com">// with a universal &quot;cardback&quot; image, and doesn't change the GameObject's</span>
+<a class="br" id="L708" href="#L708">708 </a>    <span class="com">// texture key, using that to restore the face image. Also doesn't change</span>
+<a class="br" id="L709" href="#L709">709 </a>    <span class="com">// transform at the moment.</span>
+<a class="br" id="L710" href="#L710">710 </a>    <span class="type">void</span> <span class="hid">Flip</span>(){
+<a class="br" id="L711" href="#L711">711 </a>        <span class="kwrd">auto</span> <span class="hid">tex</span> = <span class="hid">mOwner.GetComponent</span>!<span class="hid">TextureComponent</span>;
+<a class="br" id="L712" href="#L712">712 </a>        <span class="kwrd">if</span> (<span class="hid">mFaceDown</span>){
+<a class="br" id="L713" href="#L713">713 </a>            <span class="hid">mFaceDown</span> = <span class="kwrd">false</span>;
+<a class="br" id="L714" href="#L714">714 </a>            <span class="hid">tex.SetNewTexture</span>(<span class="hid">mOwner.GetTextureKey</span>);
+<a class="br" id="L715" href="#L715">715 </a>        }
+<a class="br" id="L716" href="#L716">716 </a>        <span class="kwrd">else</span> {
+<a class="br" id="L717" href="#L717">717 </a>            <span class="hid">mFaceDown</span> = <span class="kwrd">true</span>;
+<a class="br" id="L718" href="#L718">718 </a>            <span class="hid">tex.SetNewTexture</span>(<span class="str">&quot;cardback&quot;</span>);
+<a class="br" id="L719" href="#L719">719 </a>        }
+<a class="br" id="L720" href="#L720">720 </a>    }
+<a class="br" id="L721" href="#L721">721 </a>
+<a class="br" id="L722" href="#L722">722 </a>    <span class="type">void</span> <span class="hid">Update</span>(){
+<a class="br" id="L723" href="#L723">723 </a>    }
+<a class="br" id="L724" href="#L724">724 </a>}
+<a class="br" id="L725" href="#L725">725 </a>
+<a class="br" id="L726" href="#L726">726 </a><span class="kwrd">import</span> <span class="hid">std.conv</span>;
+<a class="br" id="L727" href="#L727">727 </a><span class="kwrd">unittest</span>{
+<a class="br" id="L728" href="#L728">728 </a>    <a class="hid" title="engine.pieces.SpotGraph" href="engine.pieces.d.html#L97">SpotGraph</a>* <span class="hid">test</span> = <span class="kwrd">new</span> <a class="hid" title="engine.pieces.SpotGraph" href="engine.pieces.d.html#L97">SpotGraph</a>;
+<a class="br" id="L729" href="#L729">729 </a>    <span class="kwrd">auto</span> <span class="hid">spot1</span> = <span class="kwrd">new</span> <span class="hid">GameObject</span>(<span class="str">&quot;spot1&quot;</span>);
+<a class="br" id="L730" href="#L730">730 </a>    <span class="hid">spot1.AddComponent</span>(<span class="kwrd">new</span> <a class="hid" title="engine.pieces.SpotComponent" href="engine.pieces.d.html#L529">SpotComponent</a>(<span class="hid">spot1</span>, <span class="kwrd">null</span>, <span class="kwrd">true</span>));
+<a class="br" id="L731" href="#L731">731 </a>    <span class="kwrd">auto</span> <span class="hid">spot2</span> = <span class="kwrd">new</span> <span class="hid">GameObject</span>(<span class="str">&quot;spot2&quot;</span>);
+<a class="br" id="L732" href="#L732">732 </a>    <span class="hid">spot2.AddComponent</span>(<span class="kwrd">new</span> <a class="hid" title="engine.pieces.SpotComponent" href="engine.pieces.d.html#L529">SpotComponent</a>(<span class="hid">spot2</span>, <span class="kwrd">null</span>, <span class="kwrd">true</span>));
+<a class="br" id="L733" href="#L733">733 </a>    <span class="type">int</span> <span class="hid">x</span>;
+<a class="br" id="L734" href="#L734">734 </a>    <span class="hid">x</span> = <span class="hid">test.AddSpot</span>(<span class="hid">spot1</span>);
+<a class="br" id="L735" href="#L735">735 </a>    <span class="hid">x</span> = <span class="hid">test.AddSpot</span>(<span class="hid">spot2</span>);
+<a class="br" id="L736" href="#L736">736 </a>
+<a class="br" id="L737" href="#L737">737 </a>    <span class="kwrd">assert</span>(<span class="hid">test.mSpots.values.length</span> == <span class="num">2</span>);
+<a class="br" id="L738" href="#L738">738 </a>    <span class="hid">writeln</span>(<span class="str">&quot;keys: &quot;</span>, <span class="hid">test.mSpots.byKey</span>);
+<a class="br" id="L739" href="#L739">739 </a>
+<a class="br" id="L740" href="#L740">740 </a>    <span class="hid">test.RemoveSpot</span>(<span class="num">0</span>);
+<a class="br" id="L741" href="#L741">741 </a>    <span class="kwrd">assert</span>(<span class="hid">test.mSpots.keys</span> == [<span class="num">1</span>]);
+<a class="br" id="L742" href="#L742">742 </a>    <span class="hid">writeln</span>(<span class="str">&quot;keys: &quot;</span>, <span class="hid">test.mSpots.byKey</span>);
+<a class="br" id="L743" href="#L743">743 </a>
+<a class="br" id="L744" href="#L744">744 </a>    <span class="hid">x</span> = <span class="hid">test.AddSpot</span>(<span class="hid">spot2</span>);
+<a class="br" id="L745" href="#L745">745 </a>    <span class="kwrd">assert</span>(<span class="hid">test.mSpots.keys</span>[<span class="num">0</span>] == <span class="num">0</span>);
+<a class="br" id="L746" href="#L746">746 </a>    <span class="hid">writeln</span>(<span class="str">&quot;keys: &quot;</span>, <span class="hid">test.mSpots.byKey</span>);
+<a class="br" id="L747" href="#L747">747 </a>}
+<a class="br" id="L748" href="#L748">748 </a>
+<a class="br" id="L749" href="#L749">749 </a><span class="kwrd">unittest</span>{
+<a class="br" id="L750" href="#L750">750 </a>    <a class="hid" title="engine.pieces.SpotGraph" href="engine.pieces.d.html#L97">SpotGraph</a>* <span class="hid">test</span> = <span class="kwrd">new</span> <a class="hid" title="engine.pieces.SpotGraph" href="engine.pieces.d.html#L97">SpotGraph</a>;
+<a class="br" id="L751" href="#L751">751 </a>    <span class="type">int</span> <span class="hid">x</span>;
+<a class="br" id="L752" href="#L752">752 </a>    <span class="kwrd">foreach</span> (<span class="hid">i</span>; <span class="num">0</span> .. <span class="num">4</span>){
+<a class="br" id="L753" href="#L753">753 </a>        <span class="type">string</span> <span class="hid">name</span> = <span class="str">&quot;testspot&quot;</span> ~ <span class="hid">text</span>(<span class="hid">i</span>);
+<a class="br" id="L754" href="#L754">754 </a>        <span class="kwrd">auto</span> <span class="hid">spot</span> = <span class="kwrd">new</span> <span class="hid">GameObject</span>(<span class="hid">name</span>);
+<a class="br" id="L755" href="#L755">755 </a>        <span class="hid">spot.AddComponent</span>(<span class="kwrd">new</span> <a class="hid" title="engine.pieces.SpotComponent" href="engine.pieces.d.html#L529">SpotComponent</a>(<span class="hid">spot</span>, <span class="kwrd">null</span>, <span class="kwrd">false</span>));
+<a class="br" id="L756" href="#L756">756 </a>        <span class="hid">x</span> = <span class="hid">test.AddSpot</span>(<span class="hid">spot</span>);
+<a class="br" id="L757" href="#L757">757 </a>    }
+<a class="br" id="L758" href="#L758">758 </a>
+<a class="br" id="L759" href="#L759">759 </a>    <span class="hid">test.LinkSpots</span>(<span class="num">3</span>, <span class="num">2</span>);
+<a class="br" id="L760" href="#L760">760 </a>    <span class="kwrd">assert</span>(<span class="hid">test.IsLinked</span>(<span class="num">3</span>, <span class="num">2</span>));
+<a class="br" id="L761" href="#L761">761 </a>    <span class="kwrd">assert</span>(!<span class="hid">test.IsLinked</span>(<span class="num">2</span>,<span class="num">3</span>));
+<a class="br" id="L762" href="#L762">762 </a>
+<a class="br" id="L763" href="#L763">763 </a>    <span class="hid">test.LinkSpots</span>(<span class="num">1</span>, <span class="num">0</span>);
+<a class="br" id="L764" href="#L764">764 </a>    <span class="hid">test.LinkSpots</span>(<span class="num">1</span>, <span class="num">2</span>);
+<a class="br" id="L765" href="#L765">765 </a>    <span class="hid">test.LinkSpots</span>(<span class="num">1</span>, <span class="num">3</span>);
+<a class="br" id="L766" href="#L766">766 </a>
+<a class="br" id="L767" href="#L767">767 </a>    <span class="kwrd">foreach</span> (<span class="hid">key</span>; <span class="hid">test.GetAdjacencies</span>(<span class="num">1</span>)){
+<a class="br" id="L768" href="#L768">768 </a>        <span class="kwrd">auto</span> <span class="hid">spot</span> = <span class="hid">test.GetSpot</span>(<span class="hid">key</span>);
+<a class="br" id="L769" href="#L769">769 </a>        <span class="hid">writeln</span>(<span class="str">&quot;spot at &quot;</span>, <span class="hid">key</span>, <span class="str">&quot; named &quot;</span>, <span class="hid">spot.GetName</span>());
+<a class="br" id="L770" href="#L770">770 </a>        <span class="kwrd">assert</span>(<span class="hid">test.IsLinked</span>(<span class="num">1</span>, <span class="hid">key</span>));
+<a class="br" id="L771" href="#L771">771 </a>    }
+<a class="br" id="L772" href="#L772">772 </a>
+<a class="br" id="L773" href="#L773">773 </a>    <span class="hid">test.RemoveSpot</span>(<span class="num">2</span>);
+<a class="br" id="L774" href="#L774">774 </a>    <span class="kwrd">foreach</span> (<span class="hid">key</span>; <span class="hid">test.GetAdjacencies</span>(<span class="num">1</span>)){
+<a class="br" id="L775" href="#L775">775 </a>        <span class="kwrd">auto</span> <span class="hid">spot</span> = <span class="hid">test.GetSpot</span>(<span class="hid">key</span>);
+<a class="br" id="L776" href="#L776">776 </a>        <span class="hid">writeln</span>(<span class="hid">spot.GetName</span>());
+<a class="br" id="L777" href="#L777">777 </a>    }
+<a class="br" id="L778" href="#L778">778 </a>}
+<a class="br" id="L779" href="#L779">779 </a>
+<a class="br" id="L780" href="#L780">780 </a><span class="kwrd">unittest</span>{
+<a class="br" id="L781" href="#L781">781 </a>    <a class="hid" title="engine.pieces.SpotGraph" href="engine.pieces.d.html#L97">SpotGraph</a>* <span class="hid">test</span> = <span class="kwrd">new</span> <a class="hid" title="engine.pieces.SpotGraph" href="engine.pieces.d.html#L97">SpotGraph</a>;
+<a class="br" id="L782" href="#L782">782 </a>    <span class="type">int</span> <span class="hid">x</span>;
+<a class="br" id="L783" href="#L783">783 </a>    <span class="kwrd">foreach</span> (<span class="hid">i</span>; <span class="num">0</span> .. <span class="num">8</span>){
+<a class="br" id="L784" href="#L784">784 </a>        <span class="type">string</span> <span class="hid">name</span> = <span class="str">&quot;testspot&quot;</span> ~ <span class="hid">text</span>(<span class="hid">i</span>);
+<a class="br" id="L785" href="#L785">785 </a>        <span class="kwrd">auto</span> <span class="hid">spot</span> = <span class="kwrd">new</span> <span class="hid">GameObject</span>(<span class="hid">name</span>);
+<a class="br" id="L786" href="#L786">786 </a>        <span class="hid">spot.AddComponent</span>(<span class="kwrd">new</span> <a class="hid" title="engine.pieces.SpotComponent" href="engine.pieces.d.html#L529">SpotComponent</a>(<span class="hid">spot</span>, <span class="kwrd">null</span>, <span class="kwrd">true</span>));
+<a class="br" id="L787" href="#L787">787 </a>       <span class="hid">x</span> = <span class="hid">test.AddSpot</span>(<span class="hid">spot</span>);
+<a class="br" id="L788" href="#L788">788 </a>    }
+<a class="br" id="L789" href="#L789">789 </a>
+<a class="br" id="L790" href="#L790">790 </a>    <span class="kwrd">assert</span>(<span class="hid">test.IsCardinal</span>(<span class="num">0</span>));
+<a class="br" id="L791" href="#L791">791 </a>
+<a class="br" id="L792" href="#L792">792 </a>    <span class="kwrd">foreach</span> (<span class="hid">i</span>; <span class="num">0</span>..<span class="num">4</span>){
+<a class="br" id="L793" href="#L793">793 </a>        <span class="hid">test.LinkByDirection</span>(<span class="num">0</span>, <span class="num">1</span>, <a class="hid" title="engine.pieces.NORTH" href="engine.pieces.d.html#L527">NORTH</a>);
+<a class="br" id="L794" href="#L794">794 </a>        <span class="hid">test.LinkByDirection</span>(<span class="num">0</span>, <span class="num">2</span>, <span class="hid">EAST</span>);
+<a class="br" id="L795" href="#L795">795 </a>        <span class="hid">test.LinkByDirection</span>(<span class="num">0</span>, <span class="num">3</span>, <span class="hid">SOUTH</span>);
+<a class="br" id="L796" href="#L796">796 </a>        <span class="hid">test.LinkByDirection</span>(<span class="num">0</span>, <span class="num">4</span>, <span class="hid">WEST</span>);
+<a class="br" id="L797" href="#L797">797 </a>        <span class="hid">test.LinkByDirection</span>(<span class="num">1</span>, <span class="num">5</span>, <a class="hid" title="engine.pieces.NORTH" href="engine.pieces.d.html#L527">NORTH</a>);
+<a class="br" id="L798" href="#L798">798 </a>        <span class="hid">test.LinkByDirection</span>(<span class="num">1</span>, <span class="num">6</span>, <span class="hid">EAST</span>);
+<a class="br" id="L799" href="#L799">799 </a>    }
+<a class="br" id="L800" href="#L800">800 </a>
+<a class="br" id="L801" href="#L801">801 </a>    <span class="kwrd">foreach</span> (<span class="hid">key</span>; <span class="hid">test.GetAdjacencies</span>(<span class="num">0</span>)){
+<a class="br" id="L802" href="#L802">802 </a>        <span class="kwrd">assert</span>(<span class="hid">test.IsCardinal</span>(<span class="hid">key</span>));
+<a class="br" id="L803" href="#L803">803 </a>        <span class="kwrd">assert</span>(<span class="hid">test.IsLinked</span>(<span class="hid">key</span>, <span class="num">0</span>));
+<a class="br" id="L804" href="#L804">804 </a>    }
+<a class="br" id="L805" href="#L805">805 </a>
+<a class="br" id="L806" href="#L806">806 </a>    <span class="type">int</span> <span class="hid">west</span> = <span class="hid">test.GetDirection</span>(<span class="num">0</span>, <span class="hid">WEST</span>);
+<a class="br" id="L807" href="#L807">807 </a>    <span class="kwrd">assert</span>(<span class="hid">test.GetDirection</span>(<span class="hid">west</span>, <span class="hid">EAST</span>) == <span class="num">0</span>);
+<a class="br" id="L808" href="#L808">808 </a>
+<a class="br" id="L809" href="#L809">809 </a>    <span class="type">int</span> <span class="hid">north</span> = <span class="hid">test.GetDirection</span>(<span class="num">0</span>,<a class="hid" title="engine.pieces.NORTH" href="engine.pieces.d.html#L527">NORTH</a>);
+<a class="br" id="L810" href="#L810">810 </a>    <span class="type">int</span> <span class="hid">nn</span> = <span class="hid">test.GetDirection</span>(<span class="num">0</span>, <a class="hid" title="engine.pieces.NORTH" href="engine.pieces.d.html#L527">NORTH</a>, <span class="num">2</span>);
+<a class="br" id="L811" href="#L811">811 </a>    <span class="kwrd">assert</span>(<span class="hid">test.GetDirection</span>(<span class="hid">nn</span>, <span class="hid">SOUTH</span>) == <span class="hid">north</span>);
+<a class="br" id="L812" href="#L812">812 </a>    <span class="type">int</span> <span class="hid">ne</span> = <span class="hid">test.GetDirection</span>(<span class="num">0</span>, [<a class="hid" title="engine.pieces.NORTH" href="engine.pieces.d.html#L527">NORTH</a>, <span class="hid">EAST</span>]);
+<a class="br" id="L813" href="#L813">813 </a>    <span class="kwrd">assert</span>(<span class="hid">test.GetDirection</span>(<span class="hid">ne</span>, <span class="hid">WEST</span>) == <span class="hid">north</span>);
+<a class="br" id="L814" href="#L814">814 </a>
+<a class="br" id="L815" href="#L815">815 </a>    <span class="hid">test.LinkByDirection</span>(<span class="hid">ne</span>, <span class="num">2</span>, <span class="hid">SOUTH</span>);
+<a class="br" id="L816" href="#L816">816 </a>    <span class="kwrd">assert</span>(<span class="hid">test.GetDirection</span>(<span class="num">0</span>,[<span class="hid">EAST</span>,<a class="hid" title="engine.pieces.NORTH" href="engine.pieces.d.html#L527">NORTH</a>,<span class="hid">WEST</span>,<span class="hid">SOUTH</span>]) == <span class="num">0</span>);
+<a class="br" id="L817" href="#L817">817 </a>
+<a class="br" id="L818" href="#L818">818 </a>    <span class="hid">test.UnlinkDirection</span>(<span class="hid">north</span>, <span class="hid">SOUTH</span>);
+<a class="br" id="L819" href="#L819">819 </a>    <span class="kwrd">assert</span>(<span class="hid">test.GetDirection</span>(<span class="num">0</span>, <a class="hid" title="engine.pieces.NORTH" href="engine.pieces.d.html#L527">NORTH</a>, <span class="num">2</span>) == -<span class="num">1</span>);
+<a class="br" id="L820" href="#L820">820 </a>    <span class="kwrd">assert</span>(<span class="hid">test.GetDirection</span>(<span class="num">0</span>, [<span class="hid">EAST</span>,<a class="hid" title="engine.pieces.NORTH" href="engine.pieces.d.html#L527">NORTH</a>,<span class="hid">WEST</span>,<a class="hid" title="engine.pieces.NORTH" href="engine.pieces.d.html#L527">NORTH</a>]) == <span class="hid">nn</span>);
+<a class="br" id="L821" href="#L821">821 </a>
+<a class="br" id="L822" href="#L822">822 </a>    <span class="hid">test.LinkByDirection</span>(<span class="num">2</span>, <span class="num">7</span>, <span class="hid">WEST</span>);
+<a class="br" id="L823" href="#L823">823 </a>    <span class="kwrd">assert</span>(<span class="hid">test.GetDirection</span>(<span class="num">0</span>, <span class="hid">EAST</span>) == -<span class="num">1</span>);
+<a class="br" id="L824" href="#L824">824 </a>}</pre></div>
+		<div id="page-nav">
+		<div id="source-navigation"><div class="list-holder"><ul><li><a href="../engine.pieces.html" class="docs">[Docs] </a><a href="#L1">engine.pieces</a><ul><li><a href="#L3">bindbc.sdl</a></li><li><a href="#L4">std.json</a></li><li><a href="#L5">std.random</a></li><li><a href="#L6">std.exception</a></li><li><a href="#L7">engine</a></li><li><a href="#L8">core.stdcpp.array</a></li><li><a href="#L11">PieceComponent</a><ul><li><a href="#L13">mOwner</a></li><li><a href="#L15">mSpot</a></li><li><a href="#L19">AddPiece</a></li><li><a href="#L25">RemovePiece</a></li><li><a href="#L38">this</a></li><li><a href="#L45">GetSpot</a></li><li><a href="#L55">GetSpotKey</a></li><li><a href="#L61">SetSpot</a></li><li><a href="#L73">MoveToCurrentSpot</a></li><li><a href="#L82">GetAdjacentSpots</a></li><li><a href="#L90">Update</a></li><li><a href="#L93">spot</a></li><li><a href="#L94">spot</a></li></ul></li><li><a href="../engine.pieces._Spot_Graph.html" class="docs">[Docs] </a><a href="#L97">SpotGraph</a><ul><li><a href="#L99">mSpots</a></li><li><a href="#L102">LoadSpots</a></li><li><a href="#L131">IsValid</a></li><li><a href="#L136">GetSpot</a></li><li><a href="#L142">GetSpots</a></li><li><a href="#L161">GetSpotsByTag</a></li><li><a href="#L171">GetSpotKeys</a></li><li><a href="#L177">NextAvailableKey</a></li><li><a href="#L187">AddSpot</a></li><li><a href="#L193">KeyOf</a></li><li><a href="#L199">RemoveSpot</a></li><li><a href="#L213">GetRect</a></li><li><a href="#L219">GetPosition</a></li><li><a href="#L225">GetSize</a></li><li><a href="#L231">GetHighlight</a></li><li><a href="#L238">SetHighlight</a></li><li><a href="#L244">SetHighlight</a></li><li><a href="#L251">SetVisible</a></li><li><a href="#L256">SetVisible</a></li><li><a href="#L263">SetInvisible</a></li><li><a href="#L268">SetInvisible</a></li><li><a href="#L282">GetAdjacencies</a></li><li><a href="#L294">GetAdjacency</a></li><li><a href="#L305">GetDirection</a></li><li><a href="#L318">GetDirection</a></li><li><a href="#L329">GetDirection</a></li><li><a href="#L340">GetConnectedComponent</a></li><li><a href="#L362">IsLinked</a></li><li><a href="#L385">IsCardinal</a></li><li><a href="#L397">LinkSpots</a></li><li><a href="#L408">UnlinkSpots</a></li><li><a href="#L437">LinkByDirection</a></li><li><a href="#L458">UnlinkDirection</a></li><li><a href="#L475">GetPiecesAtSpot</a></li><li><a href="../engine.pieces._Spot_Graph._Is_Spot_Occupied.html" class="docs">[Docs] </a><a href="#L486">IsSpotOccupied</a></li><li><a href="#L493">GetSpotsAtPoint</a></li><li><a href="#L503">Update</a></li><li><a href="#L506">Render</a></li></ul></li><li><a href="#L517">SpotRenderer</a><ul><li><a href="#L518">Update</a></li><li><a href="#L520">Render</a></li></ul></li><li><a href="#L527">NORTH</a></li><li><a href="#L529">SpotComponent</a><ul><li><a href="#L531">mOwner</a></li><li><a href="#L533">isCardinal</a></li><li><a href="#L534">AdjacencyType</a><ul><li><a href="#L535">list</a></li><li><a href="#L536">directions</a></li></ul></li><li><a href="#L539">mAdjacencies</a></li><li><a href="#L541">mPieces</a></li><li><a href="#L544">this</a></li><li><a href="#L562">GetAdjacencies</a></li><li><a href="#L569">IsCardinal</a></li><li><a href="#L573">Update</a></li></ul></li><li><a href="#L577">DieComponent</a><ul><li><a href="#L579">mOwner</a></li><li><a href="#L586">mValues</a></li><li><a href="#L587">mChances</a></li><li><a href="#L589">currentFace</a></li><li><a href="#L591">faceWidth</a></li><li><a href="#L592">faceHeight</a></li><li><a href="#L593">faceRowWidth</a></li><li><a href="#L595">SetFace</a></li><li><a href="#L606">this</a></li><li><a href="#L617">Roll</a></li><li><a href="#L622">GetValue</a></li><li><a href="#L625">GetValues</a></li><li><a href="#L628">GetChances</a></li><li><a href="#L631">GetFaceWidth</a></li><li><a href="#L634">GetFaceHeight</a></li><li><a href="#L637">GetFaceRowWidth</a></li><li><a href="#L642">Choose</a></li><li><a href="#L647">Update</a></li></ul></li><li><a href="#L653">DeckComponent</a><ul><li><a href="#L655">mOwner</a></li><li><a href="#L657">mCards</a></li><li><a href="#L660">this</a></li><li><a href="#L666">Shuffle</a></li><li><a href="#L673">Draw</a></li><li><a href="#L682">Add</a></li><li><a href="#L690">Update</a></li></ul></li><li><a href="#L695">CardComponent</a><ul><li><a href="#L697">mOwner</a></li><li><a href="#L698">mFaceDown</a></li><li><a href="#L701">this</a></li><li><a href="#L710">Flip</a></li><li><a href="#L722">Update</a></li></ul></li><li><a href="#L726">std.conv</a></li></ul></li></ul></div></div></div>
+	</div>
+	<div id="page-footer">Page generated by <a href="https://github.com/adamdruppe/adrdox">adrdox</a></div>
+</body>
+</html>

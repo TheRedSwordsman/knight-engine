@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+        <title>globals source code</title>
+	<meta charset="utf-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1" />
+        <link rel="stylesheet" href="../style.css" />
+        <script type="text/javascript" src="../script.js"></script>
+
+	
+	<link rel="prefetch" href="../search-results.html" />
+</head>
+<body>
+	<div id="page-header">
+		<div id="logotype">
+		<span>Documentation</span>
+		<nav>
+			<a href="http://dlang.org/">Dlang.org</a>
+		</nav>
+		</div>
+
+		<form id="search" action="../search-docs.html">
+			<input placeholder="Find a symbol name..." type="search" name="searchTerm" />
+			<input type="submit" value="Go" />
+		</form>
+	</div>
+	<div id="page-body">
+		<div id="page-content">
+		<pre class="d_code highlighted with-line-wrappers"><a class="br" id="L1" href="#L1">1 </a><span class="kwrd">module</span> <a class="hid" title="engine.globals" href="engine.d.html#L17">globals</a>;
+<a class="br" id="L2" href="#L2">2 </a>
+<a class="br" id="L3" href="#L3">3 </a><span class="kwrd">import</span> <a class="hid" title="globals.engine" href="globals.d.html#L3">engine</a>;
+<a class="br" id="L4" href="#L4">4 </a><span class="kwrd">import</span> <span class="hid">std.conv</span>;
+<a class="br" id="L5" href="#L5">5 </a><span class="kwrd">import</span> <span class="hid">std.stdio</span>;
+<a class="br" id="L6" href="#L6">6 </a><span class="kwrd">import</span> <span class="hid">bindbc.sdl</span>;
+<a class="br" id="L7" href="#L7">7 </a><span class="kwrd">import</span> <span class="hid">core.sys.posix.dlfcn</span>;
+<a class="br" id="L8" href="#L8">8 </a>
+<a class="br" id="L9" href="#L9">9 </a><span class="kwrd">__gshared</span> <span class="hid">ResourceManager</span>* <a class="hid" title="globals.gResourceMan" href="globals.d.html#L9">gResourceMan</a>;
+<a class="br" id="L10" href="#L10">10 </a><span class="kwrd">__gshared</span> <span class="hid">ScriptManager</span>* <a class="hid" title="globals.gScriptMan" href="globals.d.html#L10">gScriptMan</a>;
+<a class="br" id="L11" href="#L11">11 </a><span class="kwrd">__gshared</span> <span class="hid">InputManager</span>* <a class="hid" title="globals.gInputMan" href="globals.d.html#L11">gInputMan</a>;
+<a class="br" id="L12" href="#L12">12 </a><span class="kwrd">__gshared</span> <span class="hid">FrameManager</span>* <a class="hid" title="globals.gFrameMan" href="globals.d.html#L12">gFrameMan</a>;
+<a class="br" id="L13" href="#L13">13 </a><span class="kwrd">__gshared</span> <span class="hid">SpotGraph</span>* <a class="hid" title="globals.gSpotGraph" href="globals.d.html#L13">gSpotGraph</a>;
+<a class="br" id="L14" href="#L14">14 </a><span class="kwrd">__gshared</span> <span class="hid">TurnSystem</span>* <a class="hid" title="globals.gTurnSystem" href="globals.d.html#L14">gTurnSystem</a>;
+<a class="br" id="L15" href="#L15">15 </a><span class="kwrd">__gshared</span> <a class="hid" title="globals.ScriptLib" href="globals.d.html#L72">ScriptLib</a>* <a class="hid" title="globals.gScriptLib" href="globals.d.html#L15">gScriptLib</a>;
+<a class="br" id="L16" href="#L16">16 </a>
+<a class="br" id="L17" href="#L17">17 </a><span class="com">// shared static this()</span>
+<a class="br" id="L18" href="#L18">18 </a><span class="com">// {</span>
+<a class="br" id="L19" href="#L19">19 </a><span class="com">//     gResourceMan = new ResourceManager;</span>
+<a class="br" id="L20" href="#L20">20 </a><span class="com">//     gInputMan = new InputManager;</span>
+<a class="br" id="L21" href="#L21">21 </a><span class="com">//     gFrameMan = new FrameManager;</span>
+<a class="br" id="L22" href="#L22">22 </a><span class="com">//     gSpotGraph = new SpotGraph;</span>
+<a class="br" id="L23" href="#L23">23 </a><span class="com">//     gTurnSystem = new TurnSystem;</span>
+<a class="br" id="L24" href="#L24">24 </a><span class="com">//     gScriptLib = new ScriptLib;</span>
+<a class="br" id="L25" href="#L25">25 </a><span class="com">//     writeln(&quot;starting globals&quot;);</span>
+<a class="br" id="L26" href="#L26">26 </a><span class="com">// }</span>
+<a class="br" id="L27" href="#L27">27 </a>
+<a class="br" id="L28" href="#L28">28 </a><span class="kwrd">shared</span> <span class="kwrd">static</span> <span class="kwrd">this</span>()
+<a class="br" id="L29" href="#L29">29 </a>{
+<a class="br" id="L30" href="#L30">30 </a>    <span class="kwrd">if</span>(<a class="hid" title="globals.gTurnSystem" href="globals.d.html#L14">gTurnSystem</a>) {
+<a class="br" id="L31" href="#L31">31 </a>        <span class="hid">writeln</span>(<span class="str">&quot;craig : &quot;</span> ~ <a class="hid" title="globals.gTurnSystem" href="globals.d.html#L14">gTurnSystem.craig</a>);
+<a class="br" id="L32" href="#L32">32 </a>    } <span class="kwrd">else</span>{
+<a class="br" id="L33" href="#L33">33 </a>        <span class="hid">writeln</span>(<span class="str">&quot;no craig :(&quot;</span>);
+<a class="br" id="L34" href="#L34">34 </a>    }
+<a class="br" id="L35" href="#L35">35 </a>}
+<a class="br" id="L36" href="#L36">36 </a>
+<a class="br" id="L37" href="#L37">37 </a><span class="type">void</span> <a class="hid" title="globals.instantiateGlobals" href="globals.d.html#L37">instantiateGlobals</a>(){
+<a class="br" id="L38" href="#L38">38 </a>    <a class="hid" title="globals.gResourceMan" href="globals.d.html#L9">gResourceMan</a> = <span class="kwrd">new</span> <span class="hid">ResourceManager</span>;
+<a class="br" id="L39" href="#L39">39 </a>    <a class="hid" title="globals.gScriptMan" href="globals.d.html#L10">gScriptMan</a> = <span class="kwrd">new</span> <span class="hid">ScriptManager</span>; 
+<a class="br" id="L40" href="#L40">40 </a>    <a class="hid" title="globals.gInputMan" href="globals.d.html#L11">gInputMan</a> = <span class="kwrd">new</span> <span class="hid">InputManager</span>;
+<a class="br" id="L41" href="#L41">41 </a>    <a class="hid" title="globals.gFrameMan" href="globals.d.html#L12">gFrameMan</a> = <span class="kwrd">new</span> <span class="hid">FrameManager</span>;
+<a class="br" id="L42" href="#L42">42 </a>    <a class="hid" title="globals.gSpotGraph" href="globals.d.html#L13">gSpotGraph</a> = <span class="kwrd">new</span> <span class="hid">SpotGraph</span>;
+<a class="br" id="L43" href="#L43">43 </a>    <a class="hid" title="globals.gTurnSystem" href="globals.d.html#L14">gTurnSystem</a> = <span class="kwrd">new</span> <span class="hid">TurnSystem</span>(<span class="str">&quot;craig&quot;</span>);
+<a class="br" id="L44" href="#L44">44 </a>    <a class="hid" title="globals.gScriptLib" href="globals.d.html#L15">gScriptLib</a> = <span class="kwrd">new</span> <a class="hid" title="globals.ScriptLib" href="globals.d.html#L72">ScriptLib</a>;
+<a class="br" id="L45" href="#L45">45 </a>    <span class="hid">writeln</span>(<span class="str">&quot;starting globals&quot;</span>);
+<a class="br" id="L46" href="#L46">46 </a>}
+<a class="br" id="L47" href="#L47">47 </a>
+<a class="br" id="L48" href="#L48">48 </a><span class="type">void</span> <a class="hid" title="globals.destroyGlobals" href="globals.d.html#L48">destroyGlobals</a>(){
+<a class="br" id="L49" href="#L49">49 </a>    <span class="hid">destroy</span>(<a class="hid" title="globals.gResourceMan" href="globals.d.html#L9">gResourceMan</a>);
+<a class="br" id="L50" href="#L50">50 </a>    <span class="hid">destroy</span>(<a class="hid" title="globals.gScriptMan" href="globals.d.html#L10">gScriptMan</a>);
+<a class="br" id="L51" href="#L51">51 </a>    <span class="hid">destroy</span>(<a class="hid" title="globals.gInputMan" href="globals.d.html#L11">gInputMan</a>);
+<a class="br" id="L52" href="#L52">52 </a>    <span class="hid">destroy</span>(<a class="hid" title="globals.gFrameMan" href="globals.d.html#L12">gFrameMan</a>);
+<a class="br" id="L53" href="#L53">53 </a>    <span class="hid">destroy</span>(<a class="hid" title="globals.gSpotGraph" href="globals.d.html#L13">gSpotGraph</a>);
+<a class="br" id="L54" href="#L54">54 </a>    <span class="hid">destroy</span>(<a class="hid" title="globals.gTurnSystem" href="globals.d.html#L14">gTurnSystem</a>);
+<a class="br" id="L55" href="#L55">55 </a>    <span class="hid">destroy</span>(<a class="hid" title="globals.gScriptLib" href="globals.d.html#L15">gScriptLib</a>);
+<a class="br" id="L56" href="#L56">56 </a>    <span class="hid">writeln</span>(<span class="str">&quot;destroying globals&quot;</span>);
+<a class="br" id="L57" href="#L57">57 </a>}
+<a class="br" id="L58" href="#L58">58 </a>
+<a class="br" id="L59" href="#L59">59 </a><span class="kwrd">export</span> <span class="kwrd">extern</span> (<span class="hid">C</span>) <span class="type">void</span> <a class="hid" title="globals.SetGlobals" href="globals.d.html#L59">SetGlobals</a>(<span class="hid">ResourceManager</span>* <span class="hid">rm</span>, <span class="hid">ScriptManager</span>* <span class="hid">sm</span>, <span class="hid">InputManager</span>* <span class="hid">im</span>,
+<a class="br" id="L60" href="#L60">60 </a>                                  <span class="hid">FrameManager</span>* <span class="hid">fm</span>, <span class="hid">SpotGraph</span>* <span class="hid">sg</span>, <span class="hid">TurnSystem</span>* <span class="hid">ts</span>, <a class="hid" title="globals.ScriptLib" href="globals.d.html#L72">ScriptLib</a>* <span class="hid">sl</span>)
+<a class="br" id="L61" href="#L61">61 </a>{
+<a class="br" id="L62" href="#L62">62 </a>    <a class="hid" title="globals.gResourceMan" href="globals.d.html#L9">gResourceMan</a> = <span class="hid">rm</span>;
+<a class="br" id="L63" href="#L63">63 </a>    <a class="hid" title="globals.gScriptMan" href="globals.d.html#L10">gScriptMan</a>   = <span class="hid">sm</span>;
+<a class="br" id="L64" href="#L64">64 </a>    <a class="hid" title="globals.gInputMan" href="globals.d.html#L11">gInputMan</a>    = <span class="hid">im</span>;
+<a class="br" id="L65" href="#L65">65 </a>    <a class="hid" title="globals.gFrameMan" href="globals.d.html#L12">gFrameMan</a>    = <span class="hid">fm</span>;
+<a class="br" id="L66" href="#L66">66 </a>    <a class="hid" title="globals.gSpotGraph" href="globals.d.html#L13">gSpotGraph</a>   = <span class="hid">sg</span>;
+<a class="br" id="L67" href="#L67">67 </a>    <a class="hid" title="globals.gTurnSystem" href="globals.d.html#L14">gTurnSystem</a>  = <span class="hid">ts</span>;
+<a class="br" id="L68" href="#L68">68 </a>    <a class="hid" title="globals.gScriptLib" href="globals.d.html#L15">gScriptLib</a>   = <span class="hid">sl</span>;
+<a class="br" id="L69" href="#L69">69 </a>}
+<a class="br" id="L70" href="#L70">70 </a>
+<a class="br" id="L71" href="#L71">71 </a>
+<a class="br" id="L72" href="#L72">72 </a><span class="kwrd">struct</span> <a class="hid" title="globals.ScriptLib" href="globals.d.html#L72">ScriptLib</a> {
+<a class="br" id="L73" href="#L73">73 </a>    <span class="kwrd">import</span> <span class="hid">bindbc.loader.sharedlib</span>;
+<a class="br" id="L74" href="#L74">74 </a>    <span class="kwrd">import</span> <span class="hid">core.runtime</span>;
+<a class="br" id="L75" href="#L75">75 </a>    <span class="kwrd">import</span> <span class="hid">std.string</span>;
+<a class="br" id="L76" href="#L76">76 </a>    <span class="kwrd">import</span> <span class="hid">core.sys.posix.dlfcn</span>;
+<a class="br" id="L77" href="#L77">77 </a>    
+<a class="br" id="L78" href="#L78">78 </a>    <span class="kwrd">private</span>:
+<a class="br" id="L79" href="#L79">79 </a>    <span class="hid">SharedLib</span> <span class="hid">mLib</span>;
+<a class="br" id="L80" href="#L80">80 </a>    <span class="type">string</span> <span class="hid">mFilePath</span>;
+<a class="br" id="L81" href="#L81">81 </a>
+<a class="br" id="L82" href="#L82">82 </a>    <span class="kwrd">public</span>:
+<a class="br" id="L83" href="#L83">83 </a>
+<a class="br" id="L84" href="#L84">84 </a>    <span class="type">void</span> <span class="hid">loadLib</span>(<span class="type">string</span> <span class="hid">filePath</span>){
+<a class="br" id="L85" href="#L85">85 </a>        <span class="hid">mFilePath</span> = <span class="hid">filePath</span>;
+<a class="br" id="L86" href="#L86">86 </a>        <span class="hid">mLib</span> = <span class="hid">load</span>(<span class="hid">filePath.toStringz</span>);
+<a class="br" id="L87" href="#L87">87 </a>        <span class="kwrd">version</span>(<span class="hid">Posix</span>){
+<a class="br" id="L88" href="#L88">88 </a>            <span class="type">void</span>* <span class="hid">libHandle</span> = <span class="hid">dlopen</span>(<span class="hid">mFilePath.toStringz</span>, <span class="hid">RTLD_LAZY</span> | <span class="hid">RTLD_NOLOAD</span>);
+<a class="br" id="L89" href="#L89">89 </a>            <span class="kwrd">if</span>(<span class="hid">libHandle</span>) {
+<a class="br" id="L90" href="#L90">90 </a>                <span class="hid">writeln</span>(<span class="str">&quot;library &quot;</span>~<span class="hid">mFilePath</span>~<span class="str">&quot; successfully loaded&quot;</span>);
+<a class="br" id="L91" href="#L91">91 </a>                <span class="hid">dlclose</span>(<span class="hid">libHandle</span>);
+<a class="br" id="L92" href="#L92">92 </a>            } <span class="kwrd">else</span> {
+<a class="br" id="L93" href="#L93">93 </a>                <span class="hid">writeln</span>(<span class="str">&quot;library &quot;</span>~<span class="hid">mFilePath</span>~<span class="str">&quot; not loaded!&quot;</span>);
+<a class="br" id="L94" href="#L94">94 </a>            }
+<a class="br" id="L95" href="#L95">95 </a>        }
+<a class="br" id="L96" href="#L96">96 </a>        <span class="kwrd">alias</span> <span class="hid">SetGlobalsFn</span> = <span class="kwrd">extern</span> (<span class="hid">C</span>) <span class="type">void</span> <span class="kwrd">function</span>(<span class="hid">ResourceManager</span>*, <span class="hid">ScriptManager</span>*, <span class="hid">InputManager</span>*,
+<a class="br" id="L97" href="#L97">97 </a>                                              <span class="hid">FrameManager</span>*, <span class="hid">SpotGraph</span>*, <span class="hid">TurnSystem</span>*, <a class="hid" title="globals.ScriptLib" href="globals.d.html#L72">ScriptLib</a>*);
+<a class="br" id="L98" href="#L98">98 </a>        <span class="hid">SetGlobalsFn</span> <span class="hid">setGlobals</span>;
+<a class="br" id="L99" href="#L99">99 </a>        <span class="hid">bindSymbolToPtr</span>(<span class="kwrd">cast</span>(<span class="type">void</span>**) &amp;<span class="hid">setGlobals</span>, <span class="str">&quot;SetGlobals&quot;</span>); 
+<a class="br" id="L100" href="#L100">100 </a>        <span class="kwrd">if</span> (<span class="hid">setGlobals</span> <span class="kwrd">is</span> <span class="kwrd">null</span>)
+<a class="br" id="L101" href="#L101">101 </a>            <span class="hid">writeln</span>(<span class="str">&quot;scripts library has no SetGlobals: script code will see null globals&quot;</span>);
+<a class="br" id="L102" href="#L102">102 </a>        <span class="kwrd">else</span>
+<a class="br" id="L103" href="#L103">103 </a>            <span class="hid">setGlobals</span>(<a class="hid" title="globals.gResourceMan" href="globals.d.html#L9">gResourceMan</a>, <a class="hid" title="globals.gScriptMan" href="globals.d.html#L10">gScriptMan</a>, <a class="hid" title="globals.gInputMan" href="globals.d.html#L11">gInputMan</a>, <a class="hid" title="globals.gFrameMan" href="globals.d.html#L12">gFrameMan</a>, <a class="hid" title="globals.gSpotGraph" href="globals.d.html#L13">gSpotGraph</a>, <a class="hid" title="globals.gTurnSystem" href="globals.d.html#L14">gTurnSystem</a>, <a class="hid" title="globals.gScriptLib" href="globals.d.html#L15">gScriptLib</a>);
+<a class="br" id="L104" href="#L104">104 </a>    }
+<a class="br" id="L105" href="#L105">105 </a>
+<a class="br" id="L106" href="#L106">106 </a>    <span class="type">void</span> <span class="hid">unloadLib</span>(){
+<a class="br" id="L107" href="#L107">107 </a>        <span class="kwrd">import</span> <span class="hid">std.file</span>;
+<a class="br" id="L108" href="#L108">108 </a>        <span class="kwrd">if</span>(!<span class="hid">mFilePath</span>) <span class="kwrd">return</span>;
+<a class="br" id="L109" href="#L109">109 </a>        <span class="hid">unload</span>(<span class="hid">mLib</span>);
+<a class="br" id="L110" href="#L110">110 </a>        <span class="kwrd">version</span>(<span class="hid">Posix</span>){
+<a class="br" id="L111" href="#L111">111 </a>            <span class="type">void</span>* <span class="hid">libHandle</span> = <span class="hid">dlopen</span>(<span class="hid">mFilePath.toStringz</span>, <span class="hid">RTLD_LAZY</span> | <span class="hid">RTLD_NOLOAD</span>);
+<a class="br" id="L112" href="#L112">112 </a>            <span class="kwrd">if</span>(<span class="hid">libHandle</span>) {
+<a class="br" id="L113" href="#L113">113 </a>                <span class="hid">writeln</span>(<span class="str">&quot;library &quot;</span>~<span class="hid">mFilePath</span>~<span class="str">&quot; not unloaded!&quot;</span>);
+<a class="br" id="L114" href="#L114">114 </a>                <span class="hid">writeln</span>(<span class="str">&quot;dlclose &quot;</span>~<span class="hid">dlclose</span>(<span class="hid">libHandle</span>).<span class="hid">to</span>!<span class="type">string</span>);
+<a class="br" id="L115" href="#L115">115 </a>            } <span class="kwrd">else</span> {
+<a class="br" id="L116" href="#L116">116 </a>                <span class="hid">writeln</span>(<span class="str">&quot;library &quot;</span>~<span class="hid">mFilePath</span>~<span class="str">&quot; successfully unloaded&quot;</span>);
+<a class="br" id="L117" href="#L117">117 </a>            }
+<a class="br" id="L118" href="#L118">118 </a>        }
+<a class="br" id="L119" href="#L119">119 </a>        <span class="com">//remove(mFilePath);</span>
+<a class="br" id="L120" href="#L120">120 </a>        <span class="hid">mFilePath</span> = <span class="str">&quot;&quot;</span>;
+<a class="br" id="L121" href="#L121">121 </a>        <span class="hid">mLib</span> = <span class="hid">SharedLib</span>();
+<a class="br" id="L122" href="#L122">122 </a>    }
+<a class="br" id="L123" href="#L123">123 </a>
+<a class="br" id="L124" href="#L124">124 </a>    <span class="type">void</span> <span class="hid">bindSymbolToPtr</span>(<span class="type">void</span>** <span class="hid">ptrRef</span>, <span class="type">string</span> <span class="hid">symbolName</span>){
+<a class="br" id="L125" href="#L125">125 </a>        <span class="hid">bindSymbol</span>(<span class="hid">mLib</span>, <span class="hid">ptrRef</span>, <span class="hid">symbolName.toStringz</span>);
+<a class="br" id="L126" href="#L126">126 </a>    }
+<a class="br" id="L127" href="#L127">127 </a>
+<a class="br" id="L128" href="#L128">128 </a>    ~<span class="kwrd">this</span>() {
+<a class="br" id="L129" href="#L129">129 </a>        <span class="com">//unloadLib();</span>
+<a class="br" id="L130" href="#L130">130 </a>    }
+<a class="br" id="L131" href="#L131">131 </a>    
+<a class="br" id="L132" href="#L132">132 </a>}</pre></div>
+		<div id="page-nav">
+		<div id="source-navigation"><div class="list-holder"><ul><li><a href="#L1">globals</a><ul><li><a href="#L3">engine</a></li><li><a href="#L4">std.conv</a></li><li><a href="#L5">std.stdio</a></li><li><a href="#L6">bindbc.sdl</a></li><li><a href="#L7">core.sys.posix.dlfcn</a></li><li><a href="#L9">gResourceMan</a></li><li><a href="#L10">gScriptMan</a></li><li><a href="#L11">gInputMan</a></li><li><a href="#L12">gFrameMan</a></li><li><a href="#L13">gSpotGraph</a></li><li><a href="#L14">gTurnSystem</a></li><li><a href="#L15">gScriptLib</a></li><li><a href="#L37">instantiateGlobals</a></li><li><a href="#L48">destroyGlobals</a></li><li><a href="#L59">SetGlobals</a></li><li><a href="#L72">ScriptLib</a><ul><li><a href="#L73">bindbc.loader.sharedlib</a></li><li><a href="#L74">core.runtime</a></li><li><a href="#L75">std.string</a></li><li><a href="#L76">core.sys.posix.dlfcn</a></li><li><a href="#L79">mLib</a></li><li><a href="#L80">mFilePath</a></li><li><a href="#L84">loadLib</a></li><li><a href="#L106">unloadLib</a></li><li><a href="#L124">bindSymbolToPtr</a></li><li><a href="#L128">~this</a></li></ul></li></ul></li></ul></div></div></div>
+	</div>
+	<div id="page-footer">Page generated by <a href="https://github.com/adamdruppe/adrdox">adrdox</a></div>
+</body>
+</html>

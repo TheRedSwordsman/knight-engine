@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+        <title>engine.scene source code</title>
+	<meta charset="utf-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1" />
+        <link rel="stylesheet" href="../style.css" />
+        <script type="text/javascript" src="../script.js"></script>
+
+	
+	<link rel="prefetch" href="../search-results.html" />
+</head>
+<body>
+	<div id="page-header">
+		<div id="logotype">
+		<span>Documentation</span>
+		<nav>
+			<a href="http://dlang.org/">Dlang.org</a>
+		</nav>
+		</div>
+
+		<form id="search" action="../search-docs.html">
+			<input placeholder="Find a symbol name..." type="search" name="searchTerm" />
+			<input type="submit" value="Go" />
+		</form>
+	</div>
+	<div id="page-body">
+		<div id="page-content">
+		<pre class="d_code highlighted with-line-wrappers"><a class="br" id="L1" href="#L1">1 </a><span class="com">// Patterened off of Module 13 slides</span>
+<a class="br" id="L2" href="#L2">2 </a><span class="kwrd">module</span> <a class="hid" title="engine.scene.engine" href="engine.scene.d.html#L6">engine.scene</a>;
+<a class="br" id="L3" href="#L3">3 </a>
+<a class="br" id="L4" href="#L4">4 </a><span class="kwrd">import</span> <span class="hid">bindbc.sdl</span>;
+<a class="br" id="L5" href="#L5">5 </a><span class="kwrd">import</span> <span class="hid">std.stdio</span>, <span class="hid">std.json</span>, <span class="hid">std.algorithm</span>, <span class="hid">core.atomic</span>;
+<a class="br" id="L6" href="#L6">6 </a><span class="kwrd">import</span> <a class="hid" title="engine.scene.engine" href="engine.scene.d.html#L6">engine</a>;
+<a class="br" id="L7" href="#L7">7 </a>
+<a class="br" id="L8" href="#L8">8 </a><span class="com">// TODO: Allow camera to scale; currently locked to size of the game window</span>
+<a class="br" id="L9" href="#L9">9 </a><span class="com">// Sufficient if no scaling of camera or window is implemented</span>
+<a class="br" id="L10" href="#L10">10 </a><span class="kwrd">alias</span> <a class="hid" title="engine.scene.Camera" href="engine.scene.d.html#L10">Camera</a> = <span class="hid">SDL_FRect</span>;
+<a class="br" id="L11" href="#L11">11 </a>
+<a class="br" id="L12" href="#L12">12 </a><span class="type">float</span> <a class="hid" title="engine.scene.asFloat" href="engine.scene.d.html#L12">asFloat</a>(<span class="kwrd">const</span> <span class="hid">JSONValue</span> <span class="hid">v</span>)
+<a class="br" id="L13" href="#L13">13 </a>{
+<a class="br" id="L14" href="#L14">14 </a>    <span class="kwrd">switch</span> (<span class="hid">v.type</span>)
+<a class="br" id="L15" href="#L15">15 </a>    {
+<a class="br" id="L16" href="#L16">16 </a>        <span class="kwrd">case</span> <span class="hid">JSONType.integer</span>:  <span class="kwrd">return</span> <span class="kwrd">cast</span>(<span class="type">float</span>) <span class="hid">v.integer</span>;
+<a class="br" id="L17" href="#L17">17 </a>        <span class="kwrd">case</span> <span class="hid">JSONType.uinteger</span>: <span class="kwrd">return</span> <span class="kwrd">cast</span>(<span class="type">float</span>) <span class="hid">v.uinteger</span>;
+<a class="br" id="L18" href="#L18">18 </a>        <span class="kwrd">case</span> <span class="hid">JSONType.float_</span>:   <span class="kwrd">return</span> <span class="kwrd">cast</span>(<span class="type">float</span>) <span class="hid">v.floating</span>;
+<a class="br" id="L19" href="#L19">19 </a>        <span class="kwrd">default</span>: <span class="kwrd">throw</span> <span class="kwrd">new</span> <span class="hid">JSONException</span>(<span class="str">&quot;expected a number, got &quot;</span> ~ <span class="hid">v.toString</span>);
+<a class="br" id="L20" href="#L20">20 </a>    }
+<a class="br" id="L21" href="#L21">21 </a>}
+<a class="br" id="L22" href="#L22">22 </a>
+<a class="br" id="L23" href="#L23">23 </a><span class="kwrd">struct</span> <a class="hid" title="engine.scene.Scene" href="engine.scene.d.html#L23">Scene</a>{
+<a class="br" id="L24" href="#L24">24 </a>    <span class="type">int</span> <span class="hid">mID</span>;
+<a class="br" id="L25" href="#L25">25 </a>    <span class="com">// Optional (for readability)</span>
+<a class="br" id="L26" href="#L26">26 </a>    <span class="type">string</span> <span class="hid">mName</span>;
+<a class="br" id="L27" href="#L27">27 </a>    <span class="type">string</span> <span class="hid">path</span>;
+<a class="br" id="L28" href="#L28">28 </a>    <span class="hid">JSONValue</span> <span class="hid">mSource</span>;
+<a class="br" id="L29" href="#L29">29 </a>
+<a class="br" id="L30" href="#L30">30 </a>    <a class="hid" title="engine.scene.SceneTree" href="engine.scene.d.html#L276">SceneTree</a> <span class="hid">mTree</span>;
+<a class="br" id="L31" href="#L31">31 </a>    <span class="com">// Separate for simpler access</span>
+<a class="br" id="L32" href="#L32">32 </a>    <a class="hid" title="engine.scene.Camera" href="engine.scene.d.html#L10">Camera</a> <span class="hid">mCamera</span>;
+<a class="br" id="L33" href="#L33">33 </a>    
+<a class="br" id="L34" href="#L34">34 </a>    <span class="com">// Plan state values here (score, ect);</span>
+<a class="br" id="L35" href="#L35">35 </a>    <span class="com">// TODO: Expand beyond int values</span>
+<a class="br" id="L36" href="#L36">36 </a>    <span class="type">int</span>[] <span class="hid">mState</span>;
+<a class="br" id="L37" href="#L37">37 </a>
+<a class="br" id="L38" href="#L38">38 </a>    <span class="kwrd">this</span>(<span class="type">string</span> <span class="hid">name</span>, <span class="type">string</span> <span class="hid">filename</span>){
+<a class="br" id="L39" href="#L39">39 </a>        <span class="hid">mName</span> = <span class="hid">name</span>;
+<a class="br" id="L40" href="#L40">40 </a>        <span class="hid">path</span> = <span class="hid">filename</span>;
+<a class="br" id="L41" href="#L41">41 </a>        <span class="kwrd">auto</span> <span class="hid">fileData</span> = <span class="hid">File</span>(<span class="hid">filename</span>, <span class="str">&quot;r&quot;</span>).<span class="hid">byLine.joiner</span>(<span class="str">&quot;\n&quot;</span>).<span class="hid">parseJSON</span>();
+<a class="br" id="L42" href="#L42">42 </a>        <span class="hid">mSource</span> = <span class="hid">fileData</span>;
+<a class="br" id="L43" href="#L43">43 </a>
+<a class="br" id="L44" href="#L44">44 </a>        <span class="kwrd">auto</span> <span class="hid">c</span> = <span class="hid">fileData</span>[<span class="str">&quot;Camera&quot;</span>];
+<a class="br" id="L45" href="#L45">45 </a>        <span class="hid">mCamera</span> = <a class="hid" title="engine.scene.Camera" href="engine.scene.d.html#L10">Camera</a>(<a class="hid" title="engine.scene.asFloat" href="engine.scene.d.html#L12">asFloat</a>(<span class="hid">c</span>[<span class="num">0</span>]), <a class="hid" title="engine.scene.asFloat" href="engine.scene.d.html#L12">asFloat</a>(<span class="hid">c</span>[<span class="num">1</span>]), <a class="hid" title="engine.scene.asFloat" href="engine.scene.d.html#L12">asFloat</a>(<span class="hid">c</span>[<span class="num">2</span>]), <a class="hid" title="engine.scene.asFloat" href="engine.scene.d.html#L12">asFloat</a>(<span class="hid">c</span>[<span class="num">3</span>]));
+<a class="br" id="L46" href="#L46">46 </a>
+<a class="br" id="L47" href="#L47">47 </a>        <span class="kwrd">auto</span> <span class="hid">stateData</span> = <span class="hid">fileData</span>[<span class="str">&quot;StateData&quot;</span>].<span class="hid">array</span>;
+<a class="br" id="L48" href="#L48">48 </a>        <span class="kwrd">foreach</span>(<span class="hid">value</span>; <span class="hid">stateData</span>){
+<a class="br" id="L49" href="#L49">49 </a>            <span class="hid">mState</span> ~= <span class="hid">value.get</span>!<span class="type">int</span>;
+<a class="br" id="L50" href="#L50">50 </a>        }
+<a class="br" id="L51" href="#L51">51 </a>
+<a class="br" id="L52" href="#L52">52 </a>        <span class="hid">gSpotGraph.LoadSpots</span>(<span class="hid">fileData</span>[<span class="str">&quot;SpotGraph&quot;</span>]);
+<a class="br" id="L53" href="#L53">53 </a>
+<a class="br" id="L54" href="#L54">54 </a>        <span class="hid">gTurnSystem.LoadTurns</span>(<span class="hid">fileData</span>[<span class="str">&quot;Turns&quot;</span>]);
+<a class="br" id="L55" href="#L55">55 </a>        
+<a class="br" id="L56" href="#L56">56 </a>        <span class="hid">mTree.Load</span>(<span class="hid">fileData</span>[<span class="str">&quot;SceneTree&quot;</span>]);
+<a class="br" id="L57" href="#L57">57 </a>
+<a class="br" id="L58" href="#L58">58 </a>    }
+<a class="br" id="L59" href="#L59">59 </a>
+<a class="br" id="L60" href="#L60">60 </a>    <span class="com">// Propagate event callback to all objects w/ scripts</span>
+<a class="br" id="L61" href="#L61">61 </a>    <span class="type">void</span> <span class="hid">CallEvent</span>(<span class="hid">Event</span> <span class="hid">event</span>){
+<a class="br" id="L62" href="#L62">62 </a>        <span class="kwrd">auto</span> <span class="hid">depth</span> = <span class="kwrd">new</span> <a class="hid" title="engine.scene.DepthFirstTraversal" href="engine.scene.d.html#L459">DepthFirstTraversal</a>(<span class="hid">mTree.mRoot</span>);
+<a class="br" id="L63" href="#L63">63 </a>        <span class="kwrd">while</span> (<span class="hid">depth.queue.length</span> &gt; <span class="num">0</span>){
+<a class="br" id="L64" href="#L64">64 </a>            <a class="hid" title="engine.scene.TreeNode" href="engine.scene.d.html#L234">TreeNode</a> <span class="hid">node</span> = <span class="hid">depth.Traverse</span>();
+<a class="br" id="L65" href="#L65">65 </a>            <span class="kwrd">if</span> (<span class="hid">node.mIsSpot</span>) {
+<a class="br" id="L66" href="#L66">66 </a>                <span class="kwrd">continue</span>;
+<a class="br" id="L67" href="#L67">67 </a>            }
+<a class="br" id="L68" href="#L68">68 </a>            <span class="kwrd">if</span> (<span class="hid">node.mObject</span>){
+<a class="br" id="L69" href="#L69">69 </a>                <span class="hid">node.mObject.CallEvent</span>(<span class="hid">event</span>);
+<a class="br" id="L70" href="#L70">70 </a>            }
+<a class="br" id="L71" href="#L71">71 </a>        }
+<a class="br" id="L72" href="#L72">72 </a>    }
+<a class="br" id="L73" href="#L73">73 </a>
+<a class="br" id="L74" href="#L74">74 </a>    <span class="type">void</span> <span class="hid">ScriptInit</span>(){
+<a class="br" id="L75" href="#L75">75 </a>        <span class="kwrd">auto</span> <span class="hid">depth</span> = <span class="kwrd">new</span> <a class="hid" title="engine.scene.DepthFirstTraversal" href="engine.scene.d.html#L459">DepthFirstTraversal</a>(<span class="hid">mTree.mRoot</span>);
+<a class="br" id="L76" href="#L76">76 </a>        <span class="kwrd">while</span> (<span class="hid">depth.queue.length</span> &gt; <span class="num">0</span>){
+<a class="br" id="L77" href="#L77">77 </a>            <a class="hid" title="engine.scene.TreeNode" href="engine.scene.d.html#L234">TreeNode</a> <span class="hid">node</span> = <span class="hid">depth.Traverse</span>();
+<a class="br" id="L78" href="#L78">78 </a>            <span class="kwrd">if</span> (<span class="hid">node.mIsSpot</span>) {
+<a class="br" id="L79" href="#L79">79 </a>                <span class="kwrd">continue</span>;
+<a class="br" id="L80" href="#L80">80 </a>            }
+<a class="br" id="L81" href="#L81">81 </a>            <span class="kwrd">if</span> (<span class="hid">node.mObject</span>){
+<a class="br" id="L82" href="#L82">82 </a>                <span class="kwrd">foreach</span>(<span class="hid">ScriptComponent</span> <span class="hid">script</span>; <span class="hid">node.mObject.GetScripts</span>()) {
+<a class="br" id="L83" href="#L83">83 </a>                    <span class="hid">script.ScriptInit</span>();
+<a class="br" id="L84" href="#L84">84 </a>                }
+<a class="br" id="L85" href="#L85">85 </a>            }
+<a class="br" id="L86" href="#L86">86 </a>        }
+<a class="br" id="L87" href="#L87">87 </a>    }
+<a class="br" id="L88" href="#L88">88 </a>
+<a class="br" id="L89" href="#L89">89 </a>    <span class="com">// Game object parsing for main loop</span>
+<a class="br" id="L90" href="#L90">90 </a>    <span class="type">void</span> <span class="hid">Update</span>(){
+<a class="br" id="L91" href="#L91">91 </a>        <span class="kwrd">auto</span> <span class="hid">depth</span> = <span class="kwrd">new</span> <a class="hid" title="engine.scene.DepthFirstTraversal" href="engine.scene.d.html#L459">DepthFirstTraversal</a>(<span class="hid">mTree.mRoot</span>);
+<a class="br" id="L92" href="#L92">92 </a>        <span class="kwrd">while</span> (<span class="hid">depth.queue.length</span> &gt; <span class="num">0</span>){
+<a class="br" id="L93" href="#L93">93 </a>            <a class="hid" title="engine.scene.TreeNode" href="engine.scene.d.html#L234">TreeNode</a> <span class="hid">node</span> = <span class="hid">depth.Traverse</span>();
+<a class="br" id="L94" href="#L94">94 </a>            <span class="kwrd">if</span> (<span class="hid">node.mIsSpot</span>) {
+<a class="br" id="L95" href="#L95">95 </a>                <span class="kwrd">continue</span>;
+<a class="br" id="L96" href="#L96">96 </a>            }
+<a class="br" id="L97" href="#L97">97 </a>            <span class="kwrd">if</span> (<span class="hid">node.mObject</span>){
+<a class="br" id="L98" href="#L98">98 </a>                <span class="hid">node.mObject.Update</span>();
+<a class="br" id="L99" href="#L99">99 </a>            }
+<a class="br" id="L100" href="#L100">100 </a>        }
+<a class="br" id="L101" href="#L101">101 </a>
+<a class="br" id="L102" href="#L102">102 </a>        <span class="com">// TODO: Revamp camera logic to match full engine.</span>
+<a class="br" id="L103" href="#L103">103 </a>        <span class="com">// This is mostly for testing purposes.</span>
+<a class="br" id="L104" href="#L104">104 </a>        <span class="hid">depth</span> = <span class="kwrd">new</span> <a class="hid" title="engine.scene.DepthFirstTraversal" href="engine.scene.d.html#L459">DepthFirstTraversal</a>(<span class="hid">mTree.mRoot</span>);
+<a class="br" id="L105" href="#L105">105 </a>        <span class="hid">GameObject</span> <span class="hid">center</span>;
+<a class="br" id="L106" href="#L106">106 </a>        <span class="kwrd">while</span> (<span class="hid">depth.queue.length</span> &gt; <span class="num">0</span>){
+<a class="br" id="L107" href="#L107">107 </a>            <a class="hid" title="engine.scene.TreeNode" href="engine.scene.d.html#L234">TreeNode</a> <span class="hid">node</span> = <span class="hid">depth.Traverse</span>();
+<a class="br" id="L108" href="#L108">108 </a>            <span class="com">/*
+<a class="br" id="L109" href="#L109">109 </a>            if (node.mName == &quot;testInstance&quot;){
+<a class="br" id="L110" href="#L110">110 </a>                center = node.mObject;
+<a class="br" id="L111" href="#L111">111 </a>                break;
+<a class="br" id="L112" href="#L112">112 </a>            } 
+<a class="br" id="L113" href="#L113">113 </a>            */</span>
+<a class="br" id="L114" href="#L114">114 </a>        }
+<a class="br" id="L115" href="#L115">115 </a>        <span class="kwrd">if</span> (<span class="hid">center</span>){
+<a class="br" id="L116" href="#L116">116 </a>            <span class="kwrd">auto</span> <span class="hid">posT</span> = <span class="hid">center.GetComponent</span>!<span class="hid">TransformComponent</span>;
+<a class="br" id="L117" href="#L117">117 </a>            <span class="hid">SDL_FRect</span> <span class="hid">pos</span> = <span class="hid">posT.GetSDL_FRect</span>();
+<a class="br" id="L118" href="#L118">118 </a>            <span class="hid">mCamera.x</span> = <span class="hid">pos.x</span> - (<span class="hid">mCamera.w</span>/<span class="num">2.0</span>);
+<a class="br" id="L119" href="#L119">119 </a>            <span class="hid">mCamera.y</span> = <span class="hid">pos.y</span> - (<span class="hid">mCamera.h</span>/<span class="num">2.0</span>);
+<a class="br" id="L120" href="#L120">120 </a>        }
+<a class="br" id="L121" href="#L121">121 </a>    }
+<a class="br" id="L122" href="#L122">122 </a>
+<a class="br" id="L123" href="#L123">123 </a>    <span class="type">void</span> <span class="hid">Render</span>(<span class="hid">SDL_Renderer</span>* <span class="hid">r</span>){
+<a class="br" id="L124" href="#L124">124 </a>        <span class="kwrd">auto</span> <span class="hid">depth</span> = <span class="kwrd">new</span> <a class="hid" title="engine.scene.DepthFirstTraversal" href="engine.scene.d.html#L459">DepthFirstTraversal</a>(<span class="hid">mTree.mRoot</span>);
+<a class="br" id="L125" href="#L125">125 </a>        <span class="kwrd">while</span> (<span class="hid">depth.queue.length</span> &gt; <span class="num">0</span>){
+<a class="br" id="L126" href="#L126">126 </a>            <a class="hid" title="engine.scene.TreeNode" href="engine.scene.d.html#L234">TreeNode</a> <span class="hid">node</span> = <span class="hid">depth.Traverse</span>();
+<a class="br" id="L127" href="#L127">127 </a>            <span class="kwrd">if</span> (<span class="hid">node.mIsSpot</span>) {
+<a class="br" id="L128" href="#L128">128 </a>                <span class="kwrd">continue</span>;
+<a class="br" id="L129" href="#L129">129 </a>            }
+<a class="br" id="L130" href="#L130">130 </a>            <span class="kwrd">if</span> (<span class="hid">node.mObject</span> &amp;&amp; <span class="hid">node.mObject.InBounds</span>(&amp;<span class="hid">mCamera</span>)){
+<a class="br" id="L131" href="#L131">131 </a>                <span class="hid">node.mObject.Render</span>(<span class="hid">r</span>, &amp;<span class="hid">mCamera</span>);
+<a class="br" id="L132" href="#L132">132 </a>            }
+<a class="br" id="L133" href="#L133">133 </a>            <span class="com">// Hacking the SpotRenderer to call here, rather than changing</span>
+<a class="br" id="L134" href="#L134">134 </a>            <span class="com">// GameObjects to call render on components other than textures</span>
+<a class="br" id="L135" href="#L135">135 </a>            <span class="kwrd">if</span> (<span class="hid">node.mObject</span> &amp;&amp; <span class="hid">node.mObject.GetObjectType</span> == <span class="str">&quot;SpotRenderer&quot;</span>){
+<a class="br" id="L136" href="#L136">136 </a>                <span class="hid">SDL_SetRenderDrawBlendMode</span>(<span class="hid">r</span>, <span class="hid">SDL_BLENDMODE_BLEND</span>);
+<a class="br" id="L137" href="#L137">137 </a>                <span class="hid">SDL_SetRenderDrawColor</span>(<span class="hid">r</span>,<span class="num">150</span>,<span class="num">250</span>,<span class="num">0</span>,<span class="num">128</span>);
+<a class="br" id="L138" href="#L138">138 </a>                <span class="hid">node.mObject.GetComponent</span>!<span class="hid">SpotRenderer.Render</span>(<span class="hid">r</span>, &amp;<span class="hid">mCamera</span>);
+<a class="br" id="L139" href="#L139">139 </a>                <span class="hid">SDL_SetRenderDrawBlendMode</span>(<span class="hid">r</span>, <span class="hid">SDL_BLENDMODE_NONE</span>);
+<a class="br" id="L140" href="#L140">140 </a>            }
+<a class="br" id="L141" href="#L141">141 </a>        }
+<a class="br" id="L142" href="#L142">142 </a>    }
+<a class="br" id="L143" href="#L143">143 </a>
+<a class="br" id="L144" href="#L144">144 </a>    <span class="hid">GameObject</span>[] <span class="hid">GetObjectsByName</span>(<span class="type">string</span> <span class="hid">name</span>, <span class="type">bool</span> <span class="hid">inactives</span> = <span class="kwrd">false</span>){
+<a class="br" id="L145" href="#L145">145 </a>        <span class="hid">GameObject</span>[] <span class="hid">list</span>;
+<a class="br" id="L146" href="#L146">146 </a>        <span class="kwrd">auto</span> <span class="hid">depth</span> = <span class="kwrd">new</span> <a class="hid" title="engine.scene.DepthFirstTraversal" href="engine.scene.d.html#L459">DepthFirstTraversal</a>(<span class="hid">mTree.mRoot</span>);
+<a class="br" id="L147" href="#L147">147 </a>        <span class="kwrd">while</span> (<span class="hid">depth.queue.length</span> &gt; <span class="num">0</span>){
+<a class="br" id="L148" href="#L148">148 </a>            <a class="hid" title="engine.scene.TreeNode" href="engine.scene.d.html#L234">TreeNode</a> <span class="hid">node</span> = <span class="hid">depth.Traverse</span>();
+<a class="br" id="L149" href="#L149">149 </a>            <span class="kwrd">if</span> (<span class="hid">node.mObject</span> &amp;&amp; <span class="hid">node.mObject.GetName</span> == <span class="hid">name</span>){
+<a class="br" id="L150" href="#L150">150 </a>                <span class="kwrd">if</span> (<span class="hid">inactives</span> || <span class="hid">node.mObject.isActive</span>){
+<a class="br" id="L151" href="#L151">151 </a>                    <span class="hid">list</span> ~= <span class="hid">node.mObject</span>;
+<a class="br" id="L152" href="#L152">152 </a>                }
+<a class="br" id="L153" href="#L153">153 </a>            }
+<a class="br" id="L154" href="#L154">154 </a>        }
+<a class="br" id="L155" href="#L155">155 </a>        <span class="kwrd">return</span> <span class="hid">list</span>;
+<a class="br" id="L156" href="#L156">156 </a>    }
+<a class="br" id="L157" href="#L157">157 </a>
+<a class="br" id="L158" href="#L158">158 </a>    <a class="hid" title="engine.scene.TreeNode" href="engine.scene.d.html#L234">TreeNode</a>[] <span class="hid">GetNodesByName</span>(<span class="type">string</span> <span class="hid">name</span>){
+<a class="br" id="L159" href="#L159">159 </a>        <a class="hid" title="engine.scene.TreeNode" href="engine.scene.d.html#L234">TreeNode</a>[] <span class="hid">list</span>;
+<a class="br" id="L160" href="#L160">160 </a>        <span class="kwrd">auto</span> <span class="hid">depth</span> = <span class="kwrd">new</span> <a class="hid" title="engine.scene.DepthFirstTraversal" href="engine.scene.d.html#L459">DepthFirstTraversal</a>(<span class="hid">mTree.mRoot</span>);
+<a class="br" id="L161" href="#L161">161 </a>        <span class="kwrd">while</span> (<span class="hid">depth.queue.length</span> &gt; <span class="num">0</span>){
+<a class="br" id="L162" href="#L162">162 </a>            <a class="hid" title="engine.scene.TreeNode" href="engine.scene.d.html#L234">TreeNode</a> <span class="hid">node</span> = <span class="hid">depth.Traverse</span>();
+<a class="br" id="L163" href="#L163">163 </a>            <span class="kwrd">if</span> (<span class="hid">node.mObject</span> &amp;&amp; <span class="hid">node.mObject.GetName</span> == <span class="hid">name</span>){
+<a class="br" id="L164" href="#L164">164 </a>                <span class="hid">list</span> ~= <span class="hid">node</span>;
+<a class="br" id="L165" href="#L165">165 </a>            }
+<a class="br" id="L166" href="#L166">166 </a>        }
+<a class="br" id="L167" href="#L167">167 </a>        <span class="kwrd">return</span> <span class="hid">list</span>;
+<a class="br" id="L168" href="#L168">168 </a>    }
+<a class="br" id="L169" href="#L169">169 </a>
+<a class="br" id="L170" href="#L170">170 </a>    <span class="hid">GameObject</span>[] <span class="hid">GetObjectsByTag</span>(<span class="type">string</span> <span class="hid">tag</span>, <span class="type">bool</span> <span class="hid">inactives</span> = <span class="kwrd">false</span>){
+<a class="br" id="L171" href="#L171">171 </a>        <span class="hid">GameObject</span>[] <span class="hid">list</span>;
+<a class="br" id="L172" href="#L172">172 </a>        <span class="kwrd">auto</span> <span class="hid">depth</span> = <span class="kwrd">new</span> <a class="hid" title="engine.scene.DepthFirstTraversal" href="engine.scene.d.html#L459">DepthFirstTraversal</a>(<span class="hid">mTree.mRoot</span>);
+<a class="br" id="L173" href="#L173">173 </a>        <span class="kwrd">while</span> (<span class="hid">depth.queue.length</span> &gt; <span class="num">0</span>){
+<a class="br" id="L174" href="#L174">174 </a>            <a class="hid" title="engine.scene.TreeNode" href="engine.scene.d.html#L234">TreeNode</a> <span class="hid">node</span> = <span class="hid">depth.Traverse</span>();
+<a class="br" id="L175" href="#L175">175 </a>            <span class="kwrd">if</span> (<span class="hid">node.mObject</span> &amp;&amp; <span class="hid">node.mObject.HasTag</span>(<span class="hid">tag</span>)){
+<a class="br" id="L176" href="#L176">176 </a>                <span class="kwrd">if</span> (<span class="hid">inactives</span> || <span class="hid">node.mObject.isActive</span>){
+<a class="br" id="L177" href="#L177">177 </a>                    <span class="hid">list</span> ~= <span class="hid">node.mObject</span>;
+<a class="br" id="L178" href="#L178">178 </a>                }
+<a class="br" id="L179" href="#L179">179 </a>            }
+<a class="br" id="L180" href="#L180">180 </a>        }
+<a class="br" id="L181" href="#L181">181 </a>        <span class="kwrd">return</span> <span class="hid">list</span>;
+<a class="br" id="L182" href="#L182">182 </a>    }
+<a class="br" id="L183" href="#L183">183 </a>
+<a class="br" id="L184" href="#L184">184 </a>    <span class="com">// Use a lambda function to specify the check you want to apply</span>
+<a class="br" id="L185" href="#L185">185 </a>    <span class="hid">GameObject</span>[] <span class="hid">GetObjects</span>(<span class="type">bool</span> <span class="kwrd">delegate</span>(<span class="hid">GameObject</span>) <span class="hid">condition</span> = <span class="kwrd">null</span>, <span class="type">bool</span> <span class="hid">inactives</span> = <span class="kwrd">false</span>){
+<a class="br" id="L186" href="#L186">186 </a>        <span class="hid">GameObject</span>[] <span class="hid">list</span>;
+<a class="br" id="L187" href="#L187">187 </a>        <span class="kwrd">auto</span> <span class="hid">depth</span> = <span class="kwrd">new</span> <a class="hid" title="engine.scene.DepthFirstTraversal" href="engine.scene.d.html#L459">DepthFirstTraversal</a>(<span class="hid">mTree.mRoot</span>);
+<a class="br" id="L188" href="#L188">188 </a>        <span class="kwrd">while</span> (<span class="hid">depth.queue.length</span> &gt; <span class="num">0</span>){
+<a class="br" id="L189" href="#L189">189 </a>            <a class="hid" title="engine.scene.TreeNode" href="engine.scene.d.html#L234">TreeNode</a> <span class="hid">node</span> = <span class="hid">depth.Traverse</span>();
+<a class="br" id="L190" href="#L190">190 </a>            <span class="kwrd">if</span> (<span class="hid">node.mObject</span>){
+<a class="br" id="L191" href="#L191">191 </a>                <span class="kwrd">auto</span> <span class="hid">obj</span> = <span class="hid">node.mObject</span>;
+<a class="br" id="L192" href="#L192">192 </a>                <span class="kwrd">if</span> (!<span class="hid">condition</span> || <span class="hid">condition</span>(<span class="hid">obj</span>)){
+<a class="br" id="L193" href="#L193">193 </a>                    <span class="kwrd">if</span> (<span class="hid">inactives</span> || <span class="hid">node.mObject.isActive</span>){
+<a class="br" id="L194" href="#L194">194 </a>                        <span class="hid">list</span> ~= <span class="hid">obj</span>;
+<a class="br" id="L195" href="#L195">195 </a>                    }
+<a class="br" id="L196" href="#L196">196 </a>                }
+<a class="br" id="L197" href="#L197">197 </a>            }
+<a class="br" id="L198" href="#L198">198 </a>        }
+<a class="br" id="L199" href="#L199">199 </a>        <span class="kwrd">return</span> <span class="hid">list</span>;
+<a class="br" id="L200" href="#L200">200 </a>    }
+<a class="br" id="L201" href="#L201">201 </a>
+<a class="br" id="L202" href="#L202">202 </a>    <a class="hid" title="engine.scene.TreeNode" href="engine.scene.d.html#L234">TreeNode</a>[] <span class="hid">GetNodes</span>(<span class="type">bool</span> <span class="kwrd">delegate</span>(<span class="hid">GameObject</span>) <span class="hid">condition</span> = <span class="kwrd">null</span>){
+<a class="br" id="L203" href="#L203">203 </a>        <a class="hid" title="engine.scene.TreeNode" href="engine.scene.d.html#L234">TreeNode</a>[] <span class="hid">list</span>;
+<a class="br" id="L204" href="#L204">204 </a>        <span class="kwrd">auto</span> <span class="hid">depth</span> = <span class="kwrd">new</span> <a class="hid" title="engine.scene.DepthFirstTraversal" href="engine.scene.d.html#L459">DepthFirstTraversal</a>(<span class="hid">mTree.mRoot</span>);
+<a class="br" id="L205" href="#L205">205 </a>        <span class="kwrd">while</span> (<span class="hid">depth.queue.length</span> &gt; <span class="num">0</span>){
+<a class="br" id="L206" href="#L206">206 </a>            <a class="hid" title="engine.scene.TreeNode" href="engine.scene.d.html#L234">TreeNode</a> <span class="hid">node</span> = <span class="hid">depth.Traverse</span>();
+<a class="br" id="L207" href="#L207">207 </a>            <span class="kwrd">if</span> (<span class="hid">node.mObject</span>){
+<a class="br" id="L208" href="#L208">208 </a>                <span class="kwrd">if</span> (!<span class="hid">condition</span> || <span class="hid">condition</span>(<span class="hid">node.mObject</span>)){
+<a class="br" id="L209" href="#L209">209 </a>                    <span class="hid">list</span> ~= <span class="hid">node</span>;
+<a class="br" id="L210" href="#L210">210 </a>                }
+<a class="br" id="L211" href="#L211">211 </a>            }
+<a class="br" id="L212" href="#L212">212 </a>        }
+<a class="br" id="L213" href="#L213">213 </a>        <span class="kwrd">return</span> <span class="hid">list</span>;
+<a class="br" id="L214" href="#L214">214 </a>    }
+<a class="br" id="L215" href="#L215">215 </a>
+<a class="br" id="L216" href="#L216">216 </a>    <span class="com">// Breadth first search used; objects are ordered by tree height/render order</span>
+<a class="br" id="L217" href="#L217">217 </a>    <span class="com">// from topmost (last in render order) to lowest</span>
+<a class="br" id="L218" href="#L218">218 </a>    <span class="hid">GameObject</span>[] <span class="hid">GetObjectsAtPoint</span>(<span class="hid">Vector2</span> <span class="hid">mousePos</span>, <span class="type">bool</span> <span class="hid">inactives</span> = <span class="kwrd">false</span>){
+<a class="br" id="L219" href="#L219">219 </a>        <span class="hid">GameObject</span>[] <span class="hid">list</span>;
+<a class="br" id="L220" href="#L220">220 </a>        <span class="kwrd">auto</span> <span class="hid">breadth</span> = <span class="kwrd">new</span> <a class="hid" title="engine.scene.BreadthFirstTraversal" href="engine.scene.d.html#L477">BreadthFirstTraversal</a>(<span class="hid">mTree.mRoot</span>);
+<a class="br" id="L221" href="#L221">221 </a>        <span class="kwrd">while</span> (<span class="hid">breadth.queue.length</span> &gt; <span class="num">0</span>){
+<a class="br" id="L222" href="#L222">222 </a>            <a class="hid" title="engine.scene.TreeNode" href="engine.scene.d.html#L234">TreeNode</a> <span class="hid">node</span> = <span class="hid">breadth.Traverse</span>();
+<a class="br" id="L223" href="#L223">223 </a>            <span class="kwrd">if</span> (<span class="hid">node.mObject</span> &amp;&amp; (<span class="hid">inactives</span> || <span class="hid">node.mObject.isActive</span>)){
+<a class="br" id="L224" href="#L224">224 </a>                <span class="kwrd">auto</span> <span class="hid">obj</span> = <span class="hid">node.mObject</span>;
+<a class="br" id="L225" href="#L225">225 </a>                <span class="kwrd">if</span> (<span class="hid">obj.isActive</span> &amp;&amp; <span class="hid">obj.transform</span> &amp;&amp; <span class="hid">PointInRect</span>(<span class="hid">mousePos</span>, <span class="hid">obj.transform.GetRect</span>())){
+<a class="br" id="L226" href="#L226">226 </a>                    <span class="hid">list</span> ~= <span class="hid">obj</span>;
+<a class="br" id="L227" href="#L227">227 </a>                }
+<a class="br" id="L228" href="#L228">228 </a>            }
+<a class="br" id="L229" href="#L229">229 </a>        }
+<a class="br" id="L230" href="#L230">230 </a>        <span class="kwrd">return</span> <span class="hid">list.reverse</span>;
+<a class="br" id="L231" href="#L231">231 </a>    }
+<a class="br" id="L232" href="#L232">232 </a>}
+<a class="br" id="L233" href="#L233">233 </a>
+<a class="br" id="L234" href="#L234">234 </a><span class="kwrd">class</span> <a class="hid" title="engine.scene.TreeNode" href="engine.scene.d.html#L234">TreeNode</a>{
+<a class="br" id="L235" href="#L235">235 </a>    <span class="hid">size_t</span> <span class="hid">mID</span>;
+<a class="br" id="L236" href="#L236">236 </a>    <span class="type">string</span> <span class="hid">mName</span>;
+<a class="br" id="L237" href="#L237">237 </a>    <span class="hid">JSONValue</span>[] <span class="hid">mData</span>;
+<a class="br" id="L238" href="#L238">238 </a>    <a class="hid" title="engine.scene.TreeNode" href="engine.scene.d.html#L234">TreeNode</a> <span class="hid">mParent</span>;
+<a class="br" id="L239" href="#L239">239 </a>    <a class="hid" title="engine.scene.TreeNode" href="engine.scene.d.html#L234">TreeNode</a>[] <span class="hid">mChildren</span>;
+<a class="br" id="L240" href="#L240">240 </a>    <span class="hid">GameObject</span> <span class="hid">mObject</span>;
+<a class="br" id="L241" href="#L241">241 </a>    <span class="kwrd">static</span> <span class="kwrd">shared</span> <span class="hid">size_t</span> <span class="hid">sID</span> = <span class="num">0</span>;
+<a class="br" id="L242" href="#L242">242 </a>    <span class="type">bool</span> <span class="hid">mIsSpot</span> = <span class="kwrd">false</span>;
+<a class="br" id="L243" href="#L243">243 </a>
+<a class="br" id="L244" href="#L244">244 </a>    <span class="kwrd">this</span>(){}
+<a class="br" id="L245" href="#L245">245 </a>
+<a class="br" id="L246" href="#L246">246 </a>    <span class="kwrd">this</span>(<span class="type">string</span> <span class="hid">name</span>, <span class="hid">GameObject</span> <span class="hid">obj</span>){
+<a class="br" id="L247" href="#L247">247 </a>        <span class="hid">mID</span> = <span class="hid">sID</span>;
+<a class="br" id="L248" href="#L248">248 </a>        <span class="hid">sID.atomicOp</span>!<span class="str">&quot;+=&quot;</span>(<span class="num">1</span>);
+<a class="br" id="L249" href="#L249">249 </a>        <span class="hid">mName</span> = <span class="hid">name</span>;
+<a class="br" id="L250" href="#L250">250 </a>        <span class="hid">mObject</span> = <span class="hid">obj</span>;
+<a class="br" id="L251" href="#L251">251 </a>    }
+<a class="br" id="L252" href="#L252">252 </a> 
+<a class="br" id="L253" href="#L253">253 </a>    <span class="kwrd">static</span> <a class="hid" title="engine.scene.TreeNode" href="engine.scene.d.html#L234">TreeNode</a> <span class="hid">withForcedID</span>(<span class="hid">size_t</span> <span class="hid">ID</span>, <span class="type">string</span> <span class="hid">name</span>){
+<a class="br" id="L254" href="#L254">254 </a>        <a class="hid" title="engine.scene.TreeNode" href="engine.scene.d.html#L234">TreeNode</a> <span class="hid">result</span> = <span class="kwrd">new</span> <a class="hid" title="engine.scene.TreeNode" href="engine.scene.d.html#L234">TreeNode</a>();
+<a class="br" id="L255" href="#L255">255 </a>        <span class="hid">result.mName</span> = <span class="hid">name</span>;
+<a class="br" id="L256" href="#L256">256 </a>        <span class="hid">result.mID</span> = <span class="hid">ID</span>;
+<a class="br" id="L257" href="#L257">257 </a>        <span class="kwrd">return</span> <span class="hid">result</span>;
+<a class="br" id="L258" href="#L258">258 </a>    }
+<a class="br" id="L259" href="#L259">259 </a>
+<a class="br" id="L260" href="#L260">260 </a>    <span class="type">void</span> <span class="hid">AddChild</span>(<a class="hid" title="engine.scene.TreeNode" href="engine.scene.d.html#L234">TreeNode</a> <span class="hid">child</span>){
+<a class="br" id="L261" href="#L261">261 </a>        <span class="hid">child.mParent</span> = <span class="kwrd">this</span>;
+<a class="br" id="L262" href="#L262">262 </a>        <span class="hid">mChildren</span> ~= <span class="hid">child</span>;
+<a class="br" id="L263" href="#L263">263 </a>    }
+<a class="br" id="L264" href="#L264">264 </a>}
+<a class="br" id="L265" href="#L265">265 </a>
+<a class="br" id="L266" href="#L266">266 </a><span class="com">/**
+<a class="br" id="L267" href="#L267">267 </a>NOTE: If we use a scene tree, this doesn't feature any serialization.
+<a class="br" id="L268" href="#L268">268 </a>This design supports building the scene tree from scratch from a json file,
+<a class="br" id="L269" href="#L269">269 </a>and doesn't save it. If we end up using this design, we should find 
+<a class="br" id="L270" href="#L270">270 </a>a serialization approach and include a Save() as well as Load().
+<a class="br" id="L271" href="#L271">271 </a>
+<a class="br" id="L272" href="#L272">272 </a>I used a factories.d module to house game object creation, but I wasn't a fan
+<a class="br" id="L273" href="#L273">273 </a>of that approach, mostly because it was very messy and hacky; it's probably fine
+<a class="br" id="L274" href="#L274">274 </a>considering we'll have hardcoded game objects (prefabs), but we can create that as needed.
+<a class="br" id="L275" href="#L275">275 </a>*/</span>
+<a class="br" id="L276" href="#L276">276 </a><span class="kwrd">struct</span> <a class="hid" title="engine.scene.SceneTree" href="engine.scene.d.html#L276">SceneTree</a>{
+<a class="br" id="L277" href="#L277">277 </a>    <a class="hid" title="engine.scene.TreeNode" href="engine.scene.d.html#L234">TreeNode</a> <span class="hid">mRoot</span>;
+<a class="br" id="L278" href="#L278">278 </a>    <span class="type">long</span> <span class="hid">length</span> = <span class="num">0</span>;
+<a class="br" id="L279" href="#L279">279 </a>
+<a class="br" id="L280" href="#L280">280 </a>    <span class="type">void</span> <span class="hid">Traverse</span>(<a class="hid" title="engine.scene.ITraversalAlgorithm" href="engine.scene.d.html#L443">ITraversalAlgorithm</a> <span class="hid">strategy</span>){
+<a class="br" id="L281" href="#L281">281 </a>        <span class="hid">strategy.Traverse</span>();
+<a class="br" id="L282" href="#L282">282 </a>    }
+<a class="br" id="L283" href="#L283">283 </a>
+<a class="br" id="L284" href="#L284">284 </a>    <span class="type">void</span> <span class="hid">SetRoot</span>(<a class="hid" title="engine.scene.TreeNode" href="engine.scene.d.html#L234">TreeNode</a> <span class="hid">node</span>){
+<a class="br" id="L285" href="#L285">285 </a>        <span class="hid">mRoot</span> = <span class="hid">node</span>;
+<a class="br" id="L286" href="#L286">286 </a>    }
+<a class="br" id="L287" href="#L287">287 </a>
+<a class="br" id="L288" href="#L288">288 </a>    <span class="com">/**
+<a class="br" id="L289" href="#L289">289 </a>    Scene tree JSON format: every node is
+<a class="br" id="L290" href="#L290">290 </a>        { &quot;name&quot;: string, &quot;data&quot;: [...], &quot;children&quot;: [ node, node, ... ] }
+<a class="br" id="L291" href="#L291">291 </a>    &quot;children&quot; is optional. Array order = traversal/render order.
+<a class="br" id="L292" href="#L292">292 </a>    */</span>
+<a class="br" id="L293" href="#L293">293 </a>
+<a class="br" id="L294" href="#L294">294 </a>    <span class="hid">size_t</span> <span class="hid">Count</span>(){
+<a class="br" id="L295" href="#L295">295 </a>        <span class="kwrd">if</span> (<span class="hid">mRoot</span> <span class="kwrd">is</span> <span class="kwrd">null</span>) {
+<a class="br" id="L296" href="#L296">296 </a>            <span class="kwrd">return</span> <span class="num">0</span>;
+<a class="br" id="L297" href="#L297">297 </a>        }
+<a class="br" id="L298" href="#L298">298 </a>        <span class="hid">size_t</span> <span class="hid">n</span>  = <span class="num">0</span>;
+<a class="br" id="L299" href="#L299">299 </a>        <span class="kwrd">auto</span> <span class="hid">d</span> = <span class="kwrd">new</span> <a class="hid" title="engine.scene.DepthFirstTraversal" href="engine.scene.d.html#L459">DepthFirstTraversal</a>(<span class="hid">mRoot</span>);
+<a class="br" id="L300" href="#L300">300 </a>        <span class="kwrd">while</span> (<span class="hid">d.queue.length</span> &gt; <span class="num">0</span>){
+<a class="br" id="L301" href="#L301">301 </a>            <span class="hid">d.Traverse</span>();
+<a class="br" id="L302" href="#L302">302 </a>            <span class="hid">n</span>++;
+<a class="br" id="L303" href="#L303">303 </a>        }
+<a class="br" id="L304" href="#L304">304 </a>        <span class="kwrd">return</span> <span class="hid">n</span>;
+<a class="br" id="L305" href="#L305">305 </a>    }
+<a class="br" id="L306" href="#L306">306 </a>
+<a class="br" id="L307" href="#L307">307 </a>    <span class="com">// Tree helper functions</span>
+<a class="br" id="L308" href="#L308">308 </a>
+<a class="br" id="L309" href="#L309">309 </a>    <span class="type">bool</span> <span class="hid">IsProtected</span>(<a class="hid" title="engine.scene.TreeNode" href="engine.scene.d.html#L234">TreeNode</a> <span class="hid">n</span>){
+<a class="br" id="L310" href="#L310">310 </a>        <span class="kwrd">if</span> (<span class="hid">n</span> <span class="kwrd">is</span> <span class="kwrd">null</span> || <span class="hid">n</span> <span class="kwrd">is</span> <span class="hid">mRoot</span>) <span class="kwrd">return</span> <span class="kwrd">true</span>;
+<a class="br" id="L311" href="#L311">311 </a>        <span class="kwrd">return</span> <span class="kwrd">false</span>;
+<a class="br" id="L312" href="#L312">312 </a>    }
+<a class="br" id="L313" href="#L313">313 </a>
+<a class="br" id="L314" href="#L314">314 </a>    <span class="kwrd">static</span> <span class="type">bool</span> <span class="hid">IsDescendant</span>(<a class="hid" title="engine.scene.TreeNode" href="engine.scene.d.html#L234">TreeNode</a> <span class="hid">node</span>, <a class="hid" title="engine.scene.TreeNode" href="engine.scene.d.html#L234">TreeNode</a> <span class="hid">ancestor</span>){
+<a class="br" id="L315" href="#L315">315 </a>        <span class="kwrd">for</span> (<span class="kwrd">auto</span> <span class="hid">n</span> = <span class="hid">node</span>; <span class="hid">n</span> !<span class="kwrd">is</span> <span class="kwrd">null</span>; <span class="hid">n</span> = <span class="hid">n.mParent</span>)
+<a class="br" id="L316" href="#L316">316 </a>            <span class="kwrd">if</span> (<span class="hid">n</span> <span class="kwrd">is</span> <span class="hid">ancestor</span>) <span class="kwrd">return</span> <span class="kwrd">true</span>;
+<a class="br" id="L317" href="#L317">317 </a>        <span class="kwrd">return</span> <span class="kwrd">false</span>;
+<a class="br" id="L318" href="#L318">318 </a>    }
+<a class="br" id="L319" href="#L319">319 </a>
+<a class="br" id="L320" href="#L320">320 </a>    <span class="kwrd">static</span> <span class="type">long</span> <span class="hid">IndexInParent</span>(<a class="hid" title="engine.scene.TreeNode" href="engine.scene.d.html#L234">TreeNode</a> <span class="hid">n</span>){
+<a class="br" id="L321" href="#L321">321 </a>        <span class="kwrd">if</span> (<span class="hid">n</span> <span class="kwrd">is</span> <span class="kwrd">null</span> || <span class="hid">n.mParent</span> <span class="kwrd">is</span> <span class="kwrd">null</span>) <span class="kwrd">return</span> -<span class="num">1</span>;
+<a class="br" id="L322" href="#L322">322 </a>        <span class="kwrd">return</span> <span class="hid">n.mParent.mChildren.countUntil</span>!(<span class="hid">c</span> =&gt; <span class="hid">c</span> <span class="kwrd">is</span> <span class="hid">n</span>);
+<a class="br" id="L323" href="#L323">323 </a>    }
+<a class="br" id="L324" href="#L324">324 </a>
+<a class="br" id="L325" href="#L325">325 </a>    <span class="com">// Tree editing functionality</span>
+<a class="br" id="L326" href="#L326">326 </a>
+<a class="br" id="L327" href="#L327">327 </a>    <span class="type">void</span> <span class="hid">Detach</span>(<a class="hid" title="engine.scene.TreeNode" href="engine.scene.d.html#L234">TreeNode</a> <span class="hid">n</span>){
+<a class="br" id="L328" href="#L328">328 </a>        <span class="kwrd">if</span> (<span class="hid">n</span> <span class="kwrd">is</span> <span class="kwrd">null</span> || <span class="hid">n.mParent</span> <span class="kwrd">is</span> <span class="kwrd">null</span>) <span class="kwrd">return</span>;
+<a class="br" id="L329" href="#L329">329 </a>        <span class="kwrd">auto</span> <span class="hid">i</span> = <span class="hid">IndexInParent</span>(<span class="hid">n</span>);
+<a class="br" id="L330" href="#L330">330 </a>        <span class="kwrd">if</span> (<span class="hid">i</span> &gt;= <span class="num">0</span>) <span class="hid">n.mParent.mChildren</span> = <span class="hid">n.mParent.mChildren.remove</span>(<span class="hid">i</span>);
+<a class="br" id="L331" href="#L331">331 </a>        <span class="hid">n.mParent</span> = <span class="kwrd">null</span>;
+<a class="br" id="L332" href="#L332">332 </a>    }
+<a class="br" id="L333" href="#L333">333 </a>
+<a class="br" id="L334" href="#L334">334 </a>    <span class="type">void</span> <span class="hid">Insert</span>(<a class="hid" title="engine.scene.TreeNode" href="engine.scene.d.html#L234">TreeNode</a> <span class="hid">n</span>, <a class="hid" title="engine.scene.TreeNode" href="engine.scene.d.html#L234">TreeNode</a> <span class="hid">parent</span>, <span class="hid">size_t</span> <span class="hid">index</span>){
+<a class="br" id="L335" href="#L335">335 </a>        <span class="hid">n.mParent</span> = <span class="hid">parent</span>;
+<a class="br" id="L336" href="#L336">336 </a>        <span class="kwrd">if</span> (<span class="hid">index</span> &gt; <span class="hid">parent.mChildren.length</span>) {
+<a class="br" id="L337" href="#L337">337 </a>            <span class="hid">index</span> = <span class="hid">parent.mChildren.length</span>;
+<a class="br" id="L338" href="#L338">338 </a>        }
+<a class="br" id="L339" href="#L339">339 </a>        <span class="hid">parent.mChildren</span> = <span class="hid">parent.mChildren</span>[<span class="num">0</span> .. <span class="hid">index</span>] ~ <span class="hid">n</span> ~ <span class="hid">parent.mChildren</span>[<span class="hid">index</span> .. $];
+<a class="br" id="L340" href="#L340">340 </a>        <span class="hid">length</span> = <span class="kwrd">cast</span>(<span class="type">long</span>) <span class="hid">Count</span>();
+<a class="br" id="L341" href="#L341">341 </a>    }
+<a class="br" id="L342" href="#L342">342 </a>
+<a class="br" id="L343" href="#L343">343 </a>    <span class="type">bool</span> <span class="hid">Move</span>(<a class="hid" title="engine.scene.TreeNode" href="engine.scene.d.html#L234">TreeNode</a> <span class="hid">n</span>, <a class="hid" title="engine.scene.TreeNode" href="engine.scene.d.html#L234">TreeNode</a> <span class="hid">newParent</span>, <span class="hid">size_t</span> <span class="hid">index</span>){
+<a class="br" id="L344" href="#L344">344 </a>        <span class="kwrd">if</span> (<span class="hid">IsProtected</span>(<span class="hid">n</span>) || <span class="hid">newParent</span> <span class="kwrd">is</span> <span class="kwrd">null</span> || <span class="hid">IsDescendant</span>(<span class="hid">newParent</span>, <span class="hid">n</span>)) {
+<a class="br" id="L345" href="#L345">345 </a>            <span class="kwrd">return</span> <span class="kwrd">false</span>;
+<a class="br" id="L346" href="#L346">346 </a>        }
+<a class="br" id="L347" href="#L347">347 </a>        <span class="kwrd">if</span> (<span class="hid">n.mParent</span> <span class="kwrd">is</span> <span class="hid">newParent</span>){
+<a class="br" id="L348" href="#L348">348 </a>            <span class="kwrd">auto</span> <span class="hid">old</span> = <span class="hid">IndexInParent</span>(<span class="hid">n</span>);
+<a class="br" id="L349" href="#L349">349 </a>            <span class="kwrd">if</span> (<span class="hid">old</span> &gt;= <span class="num">0</span> &amp;&amp; <span class="hid">old</span> &lt; <span class="hid">index</span>) {
+<a class="br" id="L350" href="#L350">350 </a>                <span class="hid">index</span>--;
+<a class="br" id="L351" href="#L351">351 </a>            }
+<a class="br" id="L352" href="#L352">352 </a>        }
+<a class="br" id="L353" href="#L353">353 </a>        <span class="hid">Detach</span>(<span class="hid">n</span>);
+<a class="br" id="L354" href="#L354">354 </a>        <span class="hid">Insert</span>(<span class="hid">n</span>, <span class="hid">newParent</span>, <span class="hid">index</span>);
+<a class="br" id="L355" href="#L355">355 </a>        <span class="kwrd">return</span> <span class="kwrd">true</span>;
+<a class="br" id="L356" href="#L356">356 </a>    }
+<a class="br" id="L357" href="#L357">357 </a>
+<a class="br" id="L358" href="#L358">358 </a>    <span class="type">bool</span> <span class="hid">MoveBy</span>(<a class="hid" title="engine.scene.TreeNode" href="engine.scene.d.html#L234">TreeNode</a> <span class="hid">n</span>, <span class="type">int</span> <span class="hid">delta</span>){
+<a class="br" id="L359" href="#L359">359 </a>        <span class="kwrd">if</span> (<span class="hid">IsProtected</span>(<span class="hid">n</span>)) {
+<a class="br" id="L360" href="#L360">360 </a>            <span class="kwrd">return</span> <span class="kwrd">false</span>;
+<a class="br" id="L361" href="#L361">361 </a>        }
+<a class="br" id="L362" href="#L362">362 </a>        <span class="kwrd">auto</span> <span class="hid">parent</span> = <span class="hid">n.mParent</span>;
+<a class="br" id="L363" href="#L363">363 </a>        <span class="kwrd">auto</span> <span class="hid">i</span> = <span class="hid">IndexInParent</span>(<span class="hid">n</span>);
+<a class="br" id="L364" href="#L364">364 </a>        <span class="type">long</span> <span class="hid">j</span> = <span class="hid">i</span> + <span class="hid">delta</span>;
+<a class="br" id="L365" href="#L365">365 </a>        <span class="kwrd">if</span> (<span class="hid">i</span> &lt; <span class="num">0</span> || <span class="hid">j</span> &lt; <span class="num">0</span> || <span class="hid">j</span> &gt;= <span class="kwrd">cast</span>(<span class="type">long</span>) <span class="hid">parent.mChildren.length</span>) {
+<a class="br" id="L366" href="#L366">366 </a>            <span class="kwrd">return</span> <span class="kwrd">false</span>;
+<a class="br" id="L367" href="#L367">367 </a>        }
+<a class="br" id="L368" href="#L368">368 </a>        <span class="hid">Detach</span>(<span class="hid">n</span>);
+<a class="br" id="L369" href="#L369">369 </a>        <span class="hid">Insert</span>(<span class="hid">n</span>, <span class="hid">parent</span>, <span class="kwrd">cast</span>(<span class="hid">size_t</span>) <span class="hid">j</span>);
+<a class="br" id="L370" href="#L370">370 </a>        <span class="kwrd">return</span> <span class="kwrd">true</span>;
+<a class="br" id="L371" href="#L371">371 </a>    }
+<a class="br" id="L372" href="#L372">372 </a>
+<a class="br" id="L373" href="#L373">373 </a>    <span class="type">bool</span> <span class="hid">Remove</span>(<a class="hid" title="engine.scene.TreeNode" href="engine.scene.d.html#L234">TreeNode</a> <span class="hid">n</span>){
+<a class="br" id="L374" href="#L374">374 </a>        <span class="kwrd">if</span> (<span class="hid">IsProtected</span>(<span class="hid">n</span>)) {
+<a class="br" id="L375" href="#L375">375 </a>            <span class="kwrd">return</span> <span class="kwrd">false</span>;
+<a class="br" id="L376" href="#L376">376 </a>        }
+<a class="br" id="L377" href="#L377">377 </a>        <span class="hid">Detach</span>(<span class="hid">n</span>);
+<a class="br" id="L378" href="#L378">378 </a>        <span class="hid">length</span> = <span class="kwrd">cast</span>(<span class="type">long</span>) <span class="hid">Count</span>();
+<a class="br" id="L379" href="#L379">379 </a>        <span class="kwrd">return</span> <span class="kwrd">true</span>;
+<a class="br" id="L380" href="#L380">380 </a>    }
+<a class="br" id="L381" href="#L381">381 </a>
+<a class="br" id="L382" href="#L382">382 </a>    <span class="type">void</span> <span class="hid">Load</span>(<span class="hid">JSONValue</span> <span class="hid">jsonTree</span>){
+<a class="br" id="L383" href="#L383">383 </a>        <span class="hid">length</span> = <span class="num">0</span>;
+<a class="br" id="L384" href="#L384">384 </a>        <span class="hid">SetRoot</span>(<span class="hid">LoadNode</span>(<span class="hid">jsonTree</span>, <span class="kwrd">null</span>));
+<a class="br" id="L385" href="#L385">385 </a>    }
+<a class="br" id="L386" href="#L386">386 </a>
+<a class="br" id="L387" href="#L387">387 </a>    <span class="com">// Recursively builds a node and its children. `path` is only for error messages.</span>
+<a class="br" id="L388" href="#L388">388 </a>    <a class="hid" title="engine.scene.TreeNode" href="engine.scene.d.html#L234">TreeNode</a> <span class="hid">LoadNode</span>(<span class="hid">JSONValue</span> <span class="hid">node</span>, <a class="hid" title="engine.scene.TreeNode" href="engine.scene.d.html#L234">TreeNode</a> <span class="hid">parent</span>){
+<a class="br" id="L389" href="#L389">389 </a>        <span class="kwrd">import</span> <span class="hid">std.exception</span> : <span class="hid">enforce</span>;
+<a class="br" id="L390" href="#L390">390 </a>
+<a class="br" id="L391" href="#L391">391 </a>
+<a class="br" id="L392" href="#L392">392 </a>        <span class="hid">JSONValue</span>* <span class="hid">nameV</span> = <span class="str">&quot;name&quot;</span> <span class="kwrd">in</span> <span class="hid">node</span>;
+<a class="br" id="L393" href="#L393">393 </a>        <span class="type">string</span> <span class="hid">name</span> = <span class="hid">nameV.str</span>;
+<a class="br" id="L394" href="#L394">394 </a>
+<a class="br" id="L395" href="#L395">395 </a>        <span class="hid">JSONValue</span>* <span class="hid">tagsV</span> = <span class="str">&quot;tags&quot;</span> <span class="kwrd">in</span> <span class="hid">node</span>;
+<a class="br" id="L396" href="#L396">396 </a>        <span class="type">string</span>[] <span class="hid">tags</span> = [];
+<a class="br" id="L397" href="#L397">397 </a>        <span class="kwrd">foreach</span> (<span class="hid">tag</span>; <span class="hid">tagsV.array</span>){
+<a class="br" id="L398" href="#L398">398 </a>            <span class="hid">tags</span> ~= <span class="hid">tag.get</span>!<span class="type">string</span>;
+<a class="br" id="L399" href="#L399">399 </a>        }
+<a class="br" id="L400" href="#L400">400 </a>
+<a class="br" id="L401" href="#L401">401 </a>        <span class="hid">JSONValue</span>* <span class="hid">dataV</span> = <span class="str">&quot;data&quot;</span> <span class="kwrd">in</span> <span class="hid">node</span>;
+<a class="br" id="L402" href="#L402">402 </a>
+<a class="br" id="L403" href="#L403">403 </a>        <span class="type">string</span>[] <span class="hid">scripts</span> = <span class="str">&quot;scripts&quot;</span> <span class="kwrd">in</span> <span class="hid">node</span> ? <span class="hid">node</span>[<span class="str">&quot;scripts&quot;</span>].<span class="hid">array.map</span>!(<span class="hid">v</span> =&gt; <span class="hid">v.str</span>).<span class="hid">array</span>() : [];
+<a class="br" id="L404" href="#L404">404 </a>
+<a class="br" id="L405" href="#L405">405 </a>        <a class="hid" title="engine.scene.TreeNode" href="engine.scene.d.html#L234">TreeNode</a> <span class="hid">treeNode</span> = <span class="kwrd">new</span> <a class="hid" title="engine.scene.TreeNode" href="engine.scene.d.html#L234">TreeNode</a>(<span class="hid">name</span>, <span class="hid">CreateObject</span>(<span class="hid">name</span>, *<span class="hid">dataV</span>, <span class="hid">tags</span>, <span class="hid">scripts</span>));
+<a class="br" id="L406" href="#L406">406 </a>        <span class="hid">treeNode.mData</span> = <span class="hid">dataV.array</span>;          <span class="com">// kept so Save() can write it back</span>
+<a class="br" id="L407" href="#L407">407 </a>        <span class="kwrd">if</span> (<span class="hid">parent</span>) <span class="hid">parent.AddChild</span>(<span class="hid">treeNode</span>);
+<a class="br" id="L408" href="#L408">408 </a>
+<a class="br" id="L409" href="#L409">409 </a>        <span class="kwrd">if</span> (<span class="hid">JSONValue</span>* <span class="hid">kids</span> = <span class="str">&quot;children&quot;</span> <span class="kwrd">in</span> <span class="hid">node</span>){
+<a class="br" id="L410" href="#L410">410 </a>            <span class="kwrd">foreach</span> (<span class="hid">child</span>; <span class="hid">kids.array</span>)
+<a class="br" id="L411" href="#L411">411 </a>                <span class="hid">LoadNode</span>(<span class="hid">child</span>, <span class="hid">treeNode</span>);
+<a class="br" id="L412" href="#L412">412 </a>        }
+<a class="br" id="L413" href="#L413">413 </a>        <span class="hid">length</span>++;
+<a class="br" id="L414" href="#L414">414 </a>        <span class="kwrd">return</span> <span class="hid">treeNode</span>;
+<a class="br" id="L415" href="#L415">415 </a>    }
+<a class="br" id="L416" href="#L416">416 </a>
+<a class="br" id="L417" href="#L417">417 </a>    <span class="hid">JSONValue</span> <span class="hid">Save</span>(){
+<a class="br" id="L418" href="#L418">418 </a>        <span class="kwrd">return</span> <span class="hid">SaveNode</span>(<span class="hid">mRoot</span>);
+<a class="br" id="L419" href="#L419">419 </a>    }
+<a class="br" id="L420" href="#L420">420 </a>
+<a class="br" id="L421" href="#L421">421 </a>    <span class="hid">JSONValue</span> <span class="hid">SaveNode</span>(<a class="hid" title="engine.scene.TreeNode" href="engine.scene.d.html#L234">TreeNode</a> <span class="hid">n</span>){
+<a class="br" id="L422" href="#L422">422 </a>        <span class="hid">JSONValue</span>[] <span class="hid">kids</span>;
+<a class="br" id="L423" href="#L423">423 </a>        <span class="kwrd">foreach</span> (<span class="hid">c</span>; <span class="hid">n.mChildren</span>)
+<a class="br" id="L424" href="#L424">424 </a>            <span class="kwrd">if</span> (!<span class="hid">c.mIsSpot</span>) <span class="hid">kids</span> ~= <span class="hid">SaveNode</span>(<span class="hid">c</span>);
+<a class="br" id="L425" href="#L425">425 </a>
+<a class="br" id="L426" href="#L426">426 </a>        <span class="hid">JSONValue</span>[] <span class="hid">data</span> = <span class="hid">n.mData.dup</span>;
+<a class="br" id="L427" href="#L427">427 </a>        <span class="kwrd">auto</span> <span class="hid">o</span> = <span class="hid">n.mObject</span>;
+<a class="br" id="L428" href="#L428">428 </a>        <span class="kwrd">if</span> (<span class="hid">n.mObject</span> !<span class="kwrd">is</span> <span class="kwrd">null</span> &amp;&amp; <span class="hid">data.length</span> &gt; <span class="num">0</span>) {
+<a class="br" id="L429" href="#L429">429 </a>            <span class="hid">n.mData</span> = <span class="hid">n.mObject.ToData</span>();
+<a class="br" id="L430" href="#L430">430 </a>        }
+<a class="br" id="L431" href="#L431">431 </a>
+<a class="br" id="L432" href="#L432">432 </a>        <span class="hid">JSONValue</span> <span class="hid">j</span>;
+<a class="br" id="L433" href="#L433">433 </a>        <span class="hid">j</span>[<span class="str">&quot;name&quot;</span>]     = <span class="hid">n.mName</span>;
+<a class="br" id="L434" href="#L434">434 </a>        <span class="hid">j</span>[<span class="str">&quot;tags&quot;</span>]     = <span class="hid">JSONValue</span>(<span class="hid">o.GetTags</span>());
+<a class="br" id="L435" href="#L435">435 </a>        <span class="hid">j</span>[<span class="str">&quot;scripts&quot;</span>]  = <span class="hid">JSONValue</span>(<span class="hid">o.GetScripts</span>().<span class="hid">map</span>!(<span class="hid">s</span> =&gt; <span class="kwrd">typeid</span>(<span class="hid">s</span>).<span class="hid">strippedName</span>).<span class="hid">array</span>);
+<a class="br" id="L436" href="#L436">436 </a>        <span class="hid">j</span>[<span class="str">&quot;data&quot;</span>]     = <span class="hid">n.mData</span>;
+<a class="br" id="L437" href="#L437">437 </a>        <span class="hid">j</span>[<span class="str">&quot;children&quot;</span>] = <span class="hid">kids</span>;
+<a class="br" id="L438" href="#L438">438 </a>        <span class="kwrd">return</span> <span class="hid">j</span>;
+<a class="br" id="L439" href="#L439">439 </a>    }
+<a class="br" id="L440" href="#L440">440 </a>}
+<a class="br" id="L441" href="#L441">441 </a>
+<a class="br" id="L442" href="#L442">442 </a><span class="com">// Using dependency injection approach for tree search suggested by slides</span>
+<a class="br" id="L443" href="#L443">443 </a><span class="kwrd">interface</span> <a class="hid" title="engine.scene.ITraversalAlgorithm" href="engine.scene.d.html#L443">ITraversalAlgorithm</a>{
+<a class="br" id="L444" href="#L444">444 </a>    <a class="hid" title="engine.scene.TreeNode" href="engine.scene.d.html#L234">TreeNode</a> <span class="hid">Traverse</span>();
+<a class="br" id="L445" href="#L445">445 </a>}
+<a class="br" id="L446" href="#L446">446 </a>
+<a class="br" id="L447" href="#L447">447 </a><span class="com">/**
+<a class="br" id="L448" href="#L448">448 </a>NOTE: I had difficulty injecting logic into the traversal that executes at each
+<a class="br" id="L449" href="#L449">449 </a>node, so currently the usage looks like this:
+<a class="br" id="L450" href="#L450">450 </a>    auto depth = new DepthFirstTraversal(mTree.mRoot);
+<a class="br" id="L451" href="#L451">451 </a>    while (depth.queue.length &gt; 0){
+<a class="br" id="L452" href="#L452">452 </a>        TreeNode node = depth.Traverse();
+<a class="br" id="L453" href="#L453">453 </a>        if (node.mObject){
+<a class="br" id="L454" href="#L454">454 </a>            node.mObject.Update();
+<a class="br" id="L455" href="#L455">455 </a>        }
+<a class="br" id="L456" href="#L456">456 </a>    }
+<a class="br" id="L457" href="#L457">457 </a>
+<a class="br" id="L458" href="#L458">458 </a>*/</span>
+<a class="br" id="L459" href="#L459">459 </a><span class="kwrd">class</span> <a class="hid" title="engine.scene.DepthFirstTraversal" href="engine.scene.d.html#L459">DepthFirstTraversal</a> : <a class="hid" title="engine.scene.ITraversalAlgorithm" href="engine.scene.d.html#L443">ITraversalAlgorithm</a>{
+<a class="br" id="L460" href="#L460">460 </a>    <a class="hid" title="engine.scene.TreeNode" href="engine.scene.d.html#L234">TreeNode</a>[] <span class="hid">queue</span>; <span class="com">// I realize that calling it a queue when it's used as a stack is confusing</span>
+<a class="br" id="L461" href="#L461">461 </a>    <span class="kwrd">this</span>(<a class="hid" title="engine.scene.TreeNode" href="engine.scene.d.html#L234">TreeNode</a> <span class="hid">start</span>){
+<a class="br" id="L462" href="#L462">462 </a>        <span class="hid">queue</span> ~= [<span class="hid">start</span>];
+<a class="br" id="L463" href="#L463">463 </a>    }
+<a class="br" id="L464" href="#L464">464 </a>
+<a class="br" id="L465" href="#L465">465 </a>    <span class="com">// TODO: could implement circular queue/ring buffer</span>
+<a class="br" id="L466" href="#L466">466 </a>    <a class="hid" title="engine.scene.TreeNode" href="engine.scene.d.html#L234">TreeNode</a> <span class="hid">Traverse</span>(){
+<a class="br" id="L467" href="#L467">467 </a>        <span class="com">// Pop</span>
+<a class="br" id="L468" href="#L468">468 </a>        <a class="hid" title="engine.scene.TreeNode" href="engine.scene.d.html#L234">TreeNode</a> <span class="hid">node</span> = <span class="hid">queue</span>[$ - <span class="num">1</span>];
+<a class="br" id="L469" href="#L469">469 </a>        <span class="hid">queue.length</span>--;
+<a class="br" id="L470" href="#L470">470 </a>        <span class="kwrd">foreach_reverse</span> (<span class="hid">child</span>; <span class="hid">node.mChildren</span>) {
+<a class="br" id="L471" href="#L471">471 </a>            <span class="hid">queue</span> ~= <span class="hid">child</span>;
+<a class="br" id="L472" href="#L472">472 </a>        }
+<a class="br" id="L473" href="#L473">473 </a>        <span class="kwrd">return</span> <span class="hid">node</span>;
+<a class="br" id="L474" href="#L474">474 </a>    }
+<a class="br" id="L475" href="#L475">475 </a>}
+<a class="br" id="L476" href="#L476">476 </a>
+<a class="br" id="L477" href="#L477">477 </a><span class="kwrd">class</span> <a class="hid" title="engine.scene.BreadthFirstTraversal" href="engine.scene.d.html#L477">BreadthFirstTraversal</a> : <a class="hid" title="engine.scene.ITraversalAlgorithm" href="engine.scene.d.html#L443">ITraversalAlgorithm</a>{
+<a class="br" id="L478" href="#L478">478 </a>    <a class="hid" title="engine.scene.TreeNode" href="engine.scene.d.html#L234">TreeNode</a>[] <span class="hid">queue</span>;
+<a class="br" id="L479" href="#L479">479 </a>    <span class="kwrd">this</span>(<a class="hid" title="engine.scene.TreeNode" href="engine.scene.d.html#L234">TreeNode</a> <span class="hid">start</span>){
+<a class="br" id="L480" href="#L480">480 </a>        <span class="hid">queue</span> ~= [<span class="hid">start</span>];
+<a class="br" id="L481" href="#L481">481 </a>    }
+<a class="br" id="L482" href="#L482">482 </a>
+<a class="br" id="L483" href="#L483">483 </a>    <a class="hid" title="engine.scene.TreeNode" href="engine.scene.d.html#L234">TreeNode</a> <span class="hid">Traverse</span>(){
+<a class="br" id="L484" href="#L484">484 </a>        <span class="com">// Pop</span>
+<a class="br" id="L485" href="#L485">485 </a>        <a class="hid" title="engine.scene.TreeNode" href="engine.scene.d.html#L234">TreeNode</a> <span class="hid">node</span> = <span class="hid">queue</span>[<span class="num">0</span>];
+<a class="br" id="L486" href="#L486">486 </a>        <span class="hid">queue</span> = <span class="hid">queue</span>[<span class="num">1</span>..$];
+<a class="br" id="L487" href="#L487">487 </a>        <span class="kwrd">foreach</span>(<span class="hid">child</span>; <span class="hid">node.mChildren</span>){
+<a class="br" id="L488" href="#L488">488 </a>            <span class="hid">queue</span> ~= <span class="hid">child</span>;
+<a class="br" id="L489" href="#L489">489 </a>        }
+<a class="br" id="L490" href="#L490">490 </a>        <span class="kwrd">return</span> <span class="hid">node</span>;
+<a class="br" id="L491" href="#L491">491 </a>    }
+<a class="br" id="L492" href="#L492">492 </a>}</pre></div>
+		<div id="page-nav">
+		<div id="source-navigation"><div class="list-holder"><ul><li><a href="../engine.scene.html" class="docs">[Docs] </a><a href="#L1">engine.scene</a><ul><li><a href="#L4">bindbc.sdl</a></li><li><a href="#L5">std.stdio</a></li><li><a href="#L5">std.json</a></li><li><a href="#L5">std.algorithm</a></li><li><a href="#L5">core.atomic</a></li><li><a href="#L6">engine</a></li><li><a href="#L10">Camera</a></li><li><a href="#L12">asFloat</a></li><li><a href="#L23">Scene</a><ul><li><a href="#L24">mID</a></li><li><a href="#L26">mName</a></li><li><a href="#L27">path</a></li><li><a href="#L28">mSource</a></li><li><a href="#L30">mTree</a></li><li><a href="#L32">mCamera</a></li><li><a href="#L36">mState</a></li><li><a href="#L38">this</a></li><li><a href="#L61">CallEvent</a></li><li><a href="#L74">ScriptInit</a></li><li><a href="#L90">Update</a></li><li><a href="#L123">Render</a></li><li><a href="#L144">GetObjectsByName</a></li><li><a href="#L158">GetNodesByName</a></li><li><a href="#L170">GetObjectsByTag</a></li><li><a href="#L185">GetObjects</a></li><li><a href="#L202">GetNodes</a></li><li><a href="#L218">GetObjectsAtPoint</a></li></ul></li><li><a href="#L234">TreeNode</a><ul><li><a href="#L235">mID</a></li><li><a href="#L236">mName</a></li><li><a href="#L237">mData</a></li><li><a href="#L238">mParent</a></li><li><a href="#L239">mChildren</a></li><li><a href="#L240">mObject</a></li><li><a href="#L241">sID</a></li><li><a href="#L242">mIsSpot</a></li><li><a href="#L244">this</a></li><li><a href="#L246">this</a></li><li><a href="#L253">withForcedID</a></li><li><a href="#L260">AddChild</a></li></ul></li><li><a href="../engine.scene._Scene_Tree.html" class="docs">[Docs] </a><a href="#L276">SceneTree</a><ul><li><a href="#L277">mRoot</a></li><li><a href="#L278">length</a></li><li><a href="#L280">Traverse</a></li><li><a href="#L284">SetRoot</a></li><li><a href="../engine.scene._Scene_Tree._Count.html" class="docs">[Docs] </a><a href="#L294">Count</a></li><li><a href="#L309">IsProtected</a></li><li><a href="#L314">IsDescendant</a></li><li><a href="#L320">IndexInParent</a></li><li><a href="#L327">Detach</a></li><li><a href="#L334">Insert</a></li><li><a href="#L343">Move</a></li><li><a href="#L358">MoveBy</a></li><li><a href="#L373">Remove</a></li><li><a href="#L382">Load</a></li><li><a href="#L388">LoadNode</a></li><li><a href="#L417">Save</a></li><li><a href="#L421">SaveNode</a></li></ul></li><li><a href="#L443">ITraversalAlgorithm</a><ul><li><a href="#L444">Traverse</a></li></ul></li><li><a href="../engine.scene._Depth_First_Traversal.html" class="docs">[Docs] </a><a href="#L459">DepthFirstTraversal</a><ul><li><a href="#L460">queue</a></li><li><a href="#L461">this</a></li><li><a href="#L466">Traverse</a></li></ul></li><li><a href="#L477">BreadthFirstTraversal</a><ul><li><a href="#L478">queue</a></li><li><a href="#L479">this</a></li><li><a href="#L483">Traverse</a></li></ul></li></ul></li></ul></div></div></div>
+	</div>
+	<div id="page-footer">Page generated by <a href="https://github.com/adamdruppe/adrdox">adrdox</a></div>
+</body>
+</html>

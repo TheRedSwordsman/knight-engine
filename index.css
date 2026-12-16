@@ -1,0 +1,128 @@
+:root {
+  --main-color: #2c2b5aff;
+  --background-color: #12111d;
+}
+
+* {
+    font-family: "Space Grotesk", sans-serif;
+    color: white;
+    font-weight: 400;
+}
+
+
+body {
+  background-color: var(--background-color);
+}
+
+#title-box {
+    margin-left: 30vw;
+    justify-content: center;
+    align-items: center;
+}
+#title {
+    font-size: 80px;
+    font-weight: 600;
+}
+
+#subtitle {
+    font-size: 35px;
+    width: 45%;
+}
+
+.author {
+    font-size: 20px;
+}
+
+#logo {
+    position: absolute;
+    left: 120px;
+    top: 50px;
+    width: 20vw;
+    height: 20vw;
+}
+
+.box {
+    display: flex;
+    margin-top: 100px;
+    margin-bottom: 100px;
+    gap: 2rem;
+}
+
+.header-text {
+    font-size: 45px;
+    font-weight: 500;
+    margin-left: 80px;
+}
+
+#video-box {
+    width: 100%;
+    justify-content: space-between;
+}
+
+#video {
+    width: 50%;
+    margin-right: 230px;
+    height: auto;  
+    display: block; 
+}
+
+.gallery {
+  display: grid;
+  grid-template-columns: 1fr 2fr;
+  grid-template-rows: repeat(4, auto);
+  gap: 20px;
+  width: 70%;
+  align-items: center;
+}
+
+#start {
+  grid-row: 1 / 5;        
+  width: 100%;
+  height: auto;
+}
+
+.gallery img:not(#start) {
+  grid-column: 2;
+  width: 100%;
+  height: auto;
+}
+
+.download-btn {
+  align-self: center;
+  margin-right: 100px;
+  padding: 16px 32px;
+  font-size: 22px;
+  font-weight: 500;
+  text-decoration: none;
+  background: var(--main-color);
+  border: 1px solid #4a4890;
+  border-radius: 8px;
+}
+.download-btn:hover {
+  background: #3a3878;
+}
+
+#disclaimer {
+    font-size: 15px;
+    width: 20%;
+}
+
+.doc-link {
+  font-size: 24px;
+  margin-right: 100px;
+  align-self: center;
+  text-decoration: none;
+  border-bottom: 2px solid var(--main-color);
+}
+.doc-link:hover {
+  border-color: white;
+}
+
+#arch-diagram {
+    width: 80%;
+    height: auto;
+}
+
+#post-mortem-text {
+    font-size: 18px;
+}

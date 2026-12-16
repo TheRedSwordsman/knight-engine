@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+        <title>engine.inputmanager source code</title>
+	<meta charset="utf-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1" />
+        <link rel="stylesheet" href="../style.css" />
+        <script type="text/javascript" src="../script.js"></script>
+
+	
+	<link rel="prefetch" href="../search-results.html" />
+</head>
+<body>
+	<div id="page-header">
+		<div id="logotype">
+		<span>Documentation</span>
+		<nav>
+			<a href="http://dlang.org/">Dlang.org</a>
+		</nav>
+		</div>
+
+		<form id="search" action="../search-docs.html">
+			<input placeholder="Find a symbol name..." type="search" name="searchTerm" />
+			<input type="submit" value="Go" />
+		</form>
+	</div>
+	<div id="page-body">
+		<div id="page-content">
+		<pre class="d_code highlighted with-line-wrappers"><a class="br" id="L1" href="#L1">1 </a><span class="kwrd">module</span> <a class="hid" title="engine.inputmanager.engine" href="engine.inputmanager.d.html#L4">engine.inputmanager</a>;
+<a class="br" id="L2" href="#L2">2 </a>
+<a class="br" id="L3" href="#L3">3 </a><span class="kwrd">import</span> <span class="hid">bindbc.sdl</span>;
+<a class="br" id="L4" href="#L4">4 </a><span class="kwrd">import</span> <a class="hid" title="engine.inputmanager.engine" href="engine.inputmanager.d.html#L4">engine</a>;
+<a class="br" id="L5" href="#L5">5 </a>
+<a class="br" id="L6" href="#L6">6 </a><span class="com">// Add all keys used for input</span>
+<a class="br" id="L7" href="#L7">7 </a><span class="kwrd">enum</span> <a class="hid" title="engine.inputmanager.Keys" href="engine.inputmanager.d.html#L7">Keys</a> {<span class="hid">SPACE</span>, <span class="hid">LEFT</span>, <span class="hid">RIGHT</span>, <span class="hid">UP</span>}
+<a class="br" id="L8" href="#L8">8 </a>
+<a class="br" id="L9" href="#L9">9 </a><span class="kwrd">struct</span> <a class="hid" title="engine.inputmanager.InputManager" href="engine.inputmanager.d.html#L9">InputManager</a>{
+<a class="br" id="L10" href="#L10">10 </a>    <span class="com">// Track the input state of all keys relevant for input</span>
+<a class="br" id="L11" href="#L11">11 </a>    <span class="type">bool</span>[<span class="num">4</span>] <span class="hid">keysDown</span>;
+<a class="br" id="L12" href="#L12">12 </a>    <span class="type">float</span> <span class="hid">mouseX</span>;
+<a class="br" id="L13" href="#L13">13 </a>    <span class="type">float</span> <span class="hid">mouseY</span>;
+<a class="br" id="L14" href="#L14">14 </a>
+<a class="br" id="L15" href="#L15">15 </a>    <span class="com">// Translate the given scancode and update the keystate array</span>
+<a class="br" id="L16" href="#L16">16 </a>    <span class="com">// (Or keycode, if appropriate)</span>
+<a class="br" id="L17" href="#L17">17 </a>    <span class="type">void</span> <span class="hid">KeyDown</span>(<span class="hid">SDL_Scancode</span> <span class="hid">input</span>){
+<a class="br" id="L18" href="#L18">18 </a>        <span class="kwrd">switch</span> (<span class="hid">input</span>){
+<a class="br" id="L19" href="#L19">19 </a>            <span class="kwrd">case</span> <span class="hid">SDL_SCANCODE_SPACE</span>:
+<a class="br" id="L20" href="#L20">20 </a>                <span class="hid">keysDown</span>[<a class="hid" title="engine.inputmanager.Keys" href="engine.inputmanager.d.html#L7">Keys.SPACE</a>] = <span class="kwrd">true</span>;
+<a class="br" id="L21" href="#L21">21 </a>                <span class="kwrd">break</span>;
+<a class="br" id="L22" href="#L22">22 </a>            <span class="kwrd">case</span> <span class="hid">SDL_SCANCODE_LEFT</span>:
+<a class="br" id="L23" href="#L23">23 </a>                <span class="hid">keysDown</span>[<a class="hid" title="engine.inputmanager.Keys" href="engine.inputmanager.d.html#L7">Keys.LEFT</a>] = <span class="kwrd">true</span>;
+<a class="br" id="L24" href="#L24">24 </a>                <span class="kwrd">break</span>;
+<a class="br" id="L25" href="#L25">25 </a>            <span class="kwrd">case</span> <span class="hid">SDL_SCANCODE_RIGHT</span>:
+<a class="br" id="L26" href="#L26">26 </a>                <span class="hid">keysDown</span>[<a class="hid" title="engine.inputmanager.Keys" href="engine.inputmanager.d.html#L7">Keys.RIGHT</a>] = <span class="kwrd">true</span>;
+<a class="br" id="L27" href="#L27">27 </a>                <span class="kwrd">break</span>;
+<a class="br" id="L28" href="#L28">28 </a>            <span class="kwrd">case</span> <span class="hid">SDL_SCANCODE_UP</span>:
+<a class="br" id="L29" href="#L29">29 </a>                <span class="hid">keysDown</span>[<a class="hid" title="engine.inputmanager.Keys" href="engine.inputmanager.d.html#L7">Keys.UP</a>] = <span class="kwrd">true</span>;
+<a class="br" id="L30" href="#L30">30 </a>                <span class="kwrd">break</span>;
+<a class="br" id="L31" href="#L31">31 </a>            <span class="kwrd">default</span>:
+<a class="br" id="L32" href="#L32">32 </a>        }
+<a class="br" id="L33" href="#L33">33 </a>    }
+<a class="br" id="L34" href="#L34">34 </a>
+<a class="br" id="L35" href="#L35">35 </a>    <span class="com">// Same for registering key up</span>
+<a class="br" id="L36" href="#L36">36 </a>    <span class="type">void</span> <span class="hid">KeyUp</span>(<span class="hid">SDL_Scancode</span> <span class="hid">input</span>){
+<a class="br" id="L37" href="#L37">37 </a>        <span class="kwrd">switch</span> (<span class="hid">input</span>){
+<a class="br" id="L38" href="#L38">38 </a>            <span class="kwrd">case</span> <span class="hid">SDL_SCANCODE_SPACE</span>:
+<a class="br" id="L39" href="#L39">39 </a>                <span class="hid">keysDown</span>[<a class="hid" title="engine.inputmanager.Keys" href="engine.inputmanager.d.html#L7">Keys.SPACE</a>] = <span class="kwrd">false</span>;
+<a class="br" id="L40" href="#L40">40 </a>                <span class="kwrd">break</span>;
+<a class="br" id="L41" href="#L41">41 </a>            <span class="kwrd">case</span> <span class="hid">SDL_SCANCODE_LEFT</span>:
+<a class="br" id="L42" href="#L42">42 </a>                <span class="hid">keysDown</span>[<a class="hid" title="engine.inputmanager.Keys" href="engine.inputmanager.d.html#L7">Keys.LEFT</a>] = <span class="kwrd">false</span>;
+<a class="br" id="L43" href="#L43">43 </a>                <span class="kwrd">break</span>;
+<a class="br" id="L44" href="#L44">44 </a>            <span class="kwrd">case</span> <span class="hid">SDL_SCANCODE_RIGHT</span>:
+<a class="br" id="L45" href="#L45">45 </a>                <span class="hid">keysDown</span>[<a class="hid" title="engine.inputmanager.Keys" href="engine.inputmanager.d.html#L7">Keys.RIGHT</a>] = <span class="kwrd">false</span>;
+<a class="br" id="L46" href="#L46">46 </a>                <span class="kwrd">break</span>;
+<a class="br" id="L47" href="#L47">47 </a>            <span class="kwrd">case</span> <span class="hid">SDL_SCANCODE_UP</span>:
+<a class="br" id="L48" href="#L48">48 </a>                <span class="hid">keysDown</span>[<a class="hid" title="engine.inputmanager.Keys" href="engine.inputmanager.d.html#L7">Keys.UP</a>] = <span class="kwrd">false</span>;
+<a class="br" id="L49" href="#L49">49 </a>                <span class="kwrd">break</span>;
+<a class="br" id="L50" href="#L50">50 </a>            <span class="kwrd">default</span>:
+<a class="br" id="L51" href="#L51">51 </a>        }
+<a class="br" id="L52" href="#L52">52 </a>    }
+<a class="br" id="L53" href="#L53">53 </a>
+<a class="br" id="L54" href="#L54">54 </a>    <span class="type">void</span> <span class="hid">MouseClick</span>(<span class="type">float</span> <span class="hid">xpos</span> = -<span class="num">1</span>, <span class="type">float</span> <span class="hid">ypos</span> = -<span class="num">1</span>){
+<a class="br" id="L55" href="#L55">55 </a>        <span class="com">// Generates an event; the gameapp will check if it's in a state to recieve input</span>
+<a class="br" id="L56" href="#L56">56 </a>        <span class="kwrd">if</span> (<span class="hid">xpos</span> == -<span class="num">1</span> &amp;&amp; <span class="hid">ypos</span> == -<span class="num">1</span>) {
+<a class="br" id="L57" href="#L57">57 </a>            <span class="hid">SDL_GetMouseState</span>(&amp;<span class="hid">mouseX</span>, &amp;<span class="hid">mouseY</span>);
+<a class="br" id="L58" href="#L58">58 </a>        }
+<a class="br" id="L59" href="#L59">59 </a>        <span class="kwrd">else</span> {
+<a class="br" id="L60" href="#L60">60 </a>            <span class="hid">mouseX</span> = <span class="hid">xpos</span>;
+<a class="br" id="L61" href="#L61">61 </a>            <span class="hid">mouseY</span> = <span class="hid">ypos</span>;
+<a class="br" id="L62" href="#L62">62 </a>        }
+<a class="br" id="L63" href="#L63">63 </a>        <span class="hid">EventPayload</span> <span class="hid">p</span>;
+<a class="br" id="L64" href="#L64">64 </a>        <span class="hid">p.mousePosition</span> = <span class="hid">Vector2</span>(<span class="hid">mouseX</span>, <span class="hid">mouseY</span>);
+<a class="br" id="L65" href="#L65">65 </a>        <span class="hid">writeln</span>(<span class="str">&quot;Mouseclick&quot;</span>, <span class="hid">mouseX</span>, <span class="hid">mouseY</span>);
+<a class="br" id="L66" href="#L66">66 </a>        <span class="hid">EventQueue.AddEvent</span>(<span class="kwrd">new</span> <span class="hid">Event</span>(<span class="str">&quot;click&quot;</span>, <span class="hid">p</span>));
+<a class="br" id="L67" href="#L67">67 </a>    }
+<a class="br" id="L68" href="#L68">68 </a>}</pre></div>
+		<div id="page-nav">
+		<div id="source-navigation"><div class="list-holder"><ul><li><a href="#L1">engine.inputmanager</a><ul><li><a href="#L3">bindbc.sdl</a></li><li><a href="#L4">engine</a></li><li><a href="#L7">Keys</a></li><li><a href="#L9">InputManager</a><ul><li><a href="#L11">keysDown</a></li><li><a href="#L12">mouseX</a></li><li><a href="#L13">mouseY</a></li><li><a href="#L17">KeyDown</a></li><li><a href="#L36">KeyUp</a></li><li><a href="#L54">MouseClick</a></li></ul></li></ul></li></ul></div></div></div>
+	</div>
+	<div id="page-footer">Page generated by <a href="https://github.com/adamdruppe/adrdox">adrdox</a></div>
+</body>
+</html>

@@ -2,22 +2,81 @@
 <html lang="en">
   
   <head>
-    <meta charset = UTF-8">
+    <meta charset = UTF-8>
     <title>Knight Engine</title>
+
+    <link rel="stylesheet" href="/index.css">
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
   </head>
 
   <body>
-    <h1>Welcome to the Knight Engine docs!</h1>
-    <i>Sam Crumlish</i><br>
-    <i>Jam Lian</i><br>
-    <i>Alden Okoh-Aduako</i>
+    <div id="title-box">
+      <h1 id="title">Knight Engine</h1>
+      <h2 id="subtitle">A comprehensive game engine and editor for board games</h2>
+      <div id="author-box">
+          <i class="author">Sam Crumlish</i><br>
+          <i class="author">Jam Lian</i><br>
+          <i class="author">Alden Okoh-Aduako</i>
+      </div>
+    </div>
+    <img id="logo" src="logo.png">
+    <section class="box" id="download">
+      <div class="header-text">Download</div>
+      <a class="download-btn" href="/downloads/knight-engine-macos.zip" download>
+        Download for macOS
+      </a>
+      <div id="disclaimer">(may need to get past MacOS gatekeepers with xattr -dr com.apple.quarantine ~/Downloads/knight-engine*)</div>
+      <a class="download-btn" href="/downloads/knight-engine-linux.zip" download>
+        Download for Linux
+      </a>
+  </section>
+    <div class="box" id="video-box">
+      <div class="header-text">Video</div>
+      <video id="video" src="knightenginefinal.mp4" controls></video>
+    </div>
+    <div class="box" id="images">
+      <div class="header-text">
+        Images
+      </div>
+      <div class="gallery">
+        <img id="start" src="/start.png" alt="Start screen">
+        <img id="chess" src="/chess.png" alt="Editing Chess">
+        <img id="chessplay" src="/chessplay.png" alt="Playing Chess">
+        <img id="checkers" src="/checkers.jpeg" alt="Checkers">
+        <img id="spots" src="/spots.png" alt="Spots">
+      </div>
+    </div>
+    <div class="box" id="doc">
+      <div class="header-text">Documentation</div>
+      <a class="doc-link" href="/docs/index.html">Read the docs →</a>
+    </div>
+    <div class="box" id="arch">
+      <div class="header-text">Engine Architecture</div>
+      <img id="arch-diagram" src="/Engine Architecture Diagram.png">
+    </div>
+    <div class="box" id="post-mortem">
+      <div class="header-text">
+        Post-Mortem
+      </div> 
+      <div id="post-mortem-text">
+        In terms of overall planning and time management; we had plenty of vision for our final product, but we didn’t have any easy time 
+        planning the design from the beginning. As such, we restructured the design several times throughout our development process, and 
+        had several headaches from needing to refactor stuff. The next time around, Wethink we would do better next time attempting to do 
+        a full design plan from the beginning, although that’s with the hindsight of knowledge on how to achieve the things we wanted.
+	      The number one thing Wewanted to do but didn’t finish in time is the various board game objects; Wehad the designs of multiple p
+        refabricated object types, like dice, cards and card decks, that Wewould make available in a full board game engine for 
+        developers to use. 
 
-    <p>This is a site I've very hastily put together for the beta deliverable. It's far from polished, and 
-    where we even host the site might change. Trust, this will look a lot better by the final deadline! — Alden</p>
+        The Knight editor ended up being very feature-complete and rich with functionality, growing to 
+        become (nearly) an all-in-one board game editor resembling Unity or Godot. We're proud of the UI design and the various panels,
+        such as a visual scene tree, object inspector, sprite palette, and realtime preview with move/select/rotate/scale controls, along with
+        the ability to edit spots and their adjacencies visually. Other cool features include multiselection and hot-reloading for scripting. While
+        the vision for the editor is almost fully realized, with more time it would be useful to implement undo/redo, which would have involved 
+        creating a queue for actions and a serious redesign. Additionally, it would be useful to accomodate multiple scenes within a game using
+        editor infrastructure, easily switching between and adding/removing scenes from a game's start configuration. 
+      </div>
+    </div>
 
-    <p>Video (showcases two "TurnPhases" of a turn, one where Spots are highlighted for the player to click,
-    and one where there selected Spot flashes until the player clicks again; also editor):</p>
-    <video src="knightenginebeta.mp4" width="500" autoplay muted></video>
   </body>
   
 </html>

@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+        <title>engine.script source code</title>
+	<meta charset="utf-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1" />
+        <link rel="stylesheet" href="../style.css" />
+        <script type="text/javascript" src="../script.js"></script>
+
+	
+	<link rel="prefetch" href="../search-results.html" />
+</head>
+<body>
+	<div id="page-header">
+		<div id="logotype">
+		<span>Documentation</span>
+		<nav>
+			<a href="http://dlang.org/">Dlang.org</a>
+		</nav>
+		</div>
+
+		<form id="search" action="../search-docs.html">
+			<input placeholder="Find a symbol name..." type="search" name="searchTerm" />
+			<input type="submit" value="Go" />
+		</form>
+	</div>
+	<div id="page-body">
+		<div id="page-content">
+		<pre class="d_code highlighted"><span class="kwrd">module</span> <a class="hid" title="engine.script.engine" href="engine.script.d.html#L3">engine.script</a>;
+
+<span class="kwrd">import</span> <a class="hid" title="engine.script.engine" href="engine.script.d.html#L3">engine</a>;
+
+<span class="com">// TODO: Move ScriptComponent here</span>
+
+<span class="com">// maybe this should be part of ResourceManager? idk I don't really care tbh</span>
+
+<span class="kwrd">private</span> <span class="kwrd">const</span> <span class="type">string</span> <a class="hid" title="engine.script.SCRIPT_BASE_CLASS" href="engine.script.d.html#L9">SCRIPT_BASE_CLASS</a> = <span class="str">&quot;engine.component.ScriptComponent&quot;</span>;
+
+<span class="kwrd">struct</span> <a class="hid" title="engine.script.ScriptManager" href="engine.script.d.html#L11">ScriptManager</a> {
+
+    <span class="kwrd">private</span>:
+    
+    <span class="hid">ClassInfo</span>[<span class="type">string</span>] <span class="hid">mScriptClassInfos</span> = <span class="kwrd">null</span>;
+
+
+    <span class="kwrd">public</span>:
+
+    <span class="hid">ClassInfo</span>[<span class="type">string</span>] <span class="hid">GetScriptClassInfos</span>(<span class="type">bool</span> <span class="hid">reload</span> = <span class="kwrd">false</span>){
+        <span class="kwrd">if</span>(<span class="hid">reload</span> || <span class="hid">mScriptClassInfos</span> <span class="kwrd">is</span> <span class="kwrd">null</span>){
+            <span class="hid">mScriptClassInfos</span> = <span class="kwrd">null</span>;
+            <span class="kwrd">foreach</span>(<span class="hid">mod</span>; <span class="hid">ModuleInfo</span>) {
+                <span class="kwrd">foreach</span>(<span class="hid">ClassInfo</span> <span class="hid">cInfo</span> ; <span class="hid">mod.localClasses</span>) {
+                    <span class="kwrd">if</span>(<span class="hid">cInfo.inheritsFrom</span>(<a class="hid" title="engine.script.SCRIPT_BASE_CLASS" href="engine.script.d.html#L9">SCRIPT_BASE_CLASS</a>)) {
+                        <span class="hid">writeln</span>(<span class="str">&quot;found class &quot;</span>~<span class="hid">cInfo.strippedName</span>);
+                        <span class="hid">mScriptClassInfos</span>[<span class="hid">cInfo.strippedName</span>] = <span class="hid">cInfo</span>;
+                    } <span class="com">//cInfoelse if(cInfo.base) {</span>
+                        <span class="com">//writeln(&quot;nope. &quot;~cInfo.strippedName~ &quot; &lt; &quot;~cInfo.base.strippedName);</span>
+                    <span class="com">//}</span>
+                }
+            }
+        }
+        <span class="kwrd">return</span> <span class="hid">mScriptClassInfos</span>;
+    }
+
+    <span class="type">string</span>[] <span class="hid">GetScriptClassNames</span>(<span class="type">bool</span> <span class="hid">reload</span> = <span class="kwrd">false</span>) =&gt; <span class="hid">GetScriptClassInfos</span>(<span class="hid">reload</span>).<span class="hid">keys</span>;
+
+    <span class="hid">ScriptComponent</span> <span class="hid">CreateScriptFromName</span>(<span class="type">string</span> <span class="hid">name</span>){
+        <span class="hid">ClassInfo</span>[<span class="type">string</span>] <span class="hid">classInfos</span> = <span class="hid">GetScriptClassInfos</span>();
+        <span class="kwrd">if</span>(<span class="hid">name</span> <span class="kwrd">in</span> <span class="hid">classInfos</span>) {
+            <span class="kwrd">return</span> <span class="kwrd">cast</span>(<span class="hid">ScriptComponent</span>)<span class="hid">classInfos</span>[<span class="hid">name</span>].<span class="hid">create</span>();
+        }
+        <span class="kwrd">return</span> <span class="kwrd">null</span>;
+    }
+
+}
+
+<span class="type">bool</span> <a class="hid" title="engine.script.inheritsFrom" href="engine.script.d.html#L49">inheritsFrom</a>(<span class="hid">ClassInfo</span> <span class="hid">cInfo</span>, <span class="type">string</span> <span class="hid">ancestorName</span>) {
+    <span class="kwrd">if</span>(!<span class="hid">cInfo.base</span>) <span class="kwrd">return</span> <span class="kwrd">false</span>;
+    <span class="kwrd">if</span>(<span class="hid">cInfo.base.name</span> == <span class="hid">ancestorName</span>) <span class="kwrd">return</span> <span class="kwrd">true</span>; 
+    <span class="kwrd">return</span> <a class="hid" title="engine.script.inheritsFrom" href="engine.script.d.html#L49">inheritsFrom</a>(<span class="hid">cInfo.base</span>, <span class="hid">ancestorName</span>);
+}</pre></div>
+		<div id="page-nav">
+		<div id="source-navigation"><div class="list-holder"><ul><li><a href="#L1">engine.script</a><ul><li><a href="#L3">engine</a></li><li><a href="#L9">SCRIPT_BASE_CLASS</a></li><li><a href="#L11">ScriptManager</a><ul><li><a href="#L15">mScriptClassInfos</a></li><li><a href="#L20">GetScriptClassInfos</a></li><li><a href="#L37">GetScriptClassNames</a></li><li><a href="#L39">CreateScriptFromName</a></li></ul></li><li><a href="#L49">inheritsFrom</a></li></ul></li></ul></div></div></div>
+	</div>
+	<div id="page-footer">Page generated by <a href="https://github.com/adamdruppe/adrdox">adrdox</a></div>
+</body>
+</html>

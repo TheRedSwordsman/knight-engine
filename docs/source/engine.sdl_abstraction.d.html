@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+        <title>engine.sdl_abstraction source code</title>
+	<meta charset="utf-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1" />
+        <link rel="stylesheet" href="../style.css" />
+        <script type="text/javascript" src="../script.js"></script>
+
+	
+	<link rel="prefetch" href="../search-results.html" />
+</head>
+<body>
+	<div id="page-header">
+		<div id="logotype">
+		<span>Documentation</span>
+		<nav>
+			<a href="http://dlang.org/">Dlang.org</a>
+		</nav>
+		</div>
+
+		<form id="search" action="../search-docs.html">
+			<input placeholder="Find a symbol name..." type="search" name="searchTerm" />
+			<input type="submit" value="Go" />
+		</form>
+	</div>
+	<div id="page-body">
+		<div id="page-content">
+		<pre class="d_code highlighted with-line-wrappers"><a class="br" id="L1" href="#L1">1 </a><span class="com">// From BuildingGameEngines public GitHub</span>
+<a class="br" id="L2" href="#L2">2 </a><span class="com">// 07_sdl_game_loop/sdl_abstraction.d</span>
+<a class="br" id="L3" href="#L3">3 </a>
+<a class="br" id="L4" href="#L4">4 </a><span class="com">/// @file: sdl_abstraction.d</span>
+<a class="br" id="L5" href="#L5">5 </a><span class="com">// Load the SDL3 library</span>
+<a class="br" id="L6" href="#L6">6 </a><span class="kwrd">module</span> <span class="hid">engine.sdl_abstraction</span>;
+<a class="br" id="L7" href="#L7">7 </a>
+<a class="br" id="L8" href="#L8">8 </a><span class="kwrd">import</span> <span class="hid">std.stdio</span>;
+<a class="br" id="L9" href="#L9">9 </a><span class="kwrd">import</span> <span class="hid">std.string</span>;
+<a class="br" id="L10" href="#L10">10 </a>
+<a class="br" id="L11" href="#L11">11 </a><span class="kwrd">import</span> <span class="hid">bindbc.sdl</span>;
+<a class="br" id="L12" href="#L12">12 </a><span class="kwrd">import</span> <span class="hid">bindbc.loader.sharedlib</span>;
+<a class="br" id="L13" href="#L13">13 </a><span class="kwrd">import</span> <a class="hid" title="engine.sdl_abstraction.loader" href="engine.sdl_abstraction.d.html#L13">loader</a>=<span class="hid">bindbc.loader.sharedlib</span>;
+<a class="br" id="L14" href="#L14">14 </a>
+<a class="br" id="L15" href="#L15">15 </a>
+<a class="br" id="L16" href="#L16">16 </a><span class="com">// /// At the module level we perform any initialization before our program</span>
+<a class="br" id="L17" href="#L17">17 </a><span class="com">// /// executes. Effectively, what I want to do here is make sure that the SDL</span>
+<a class="br" id="L18" href="#L18">18 </a><span class="com">// /// library successfully initializes.</span>
+<a class="br" id="L19" href="#L19">19 </a><span class="com">// shared static this(){</span>
+<a class="br" id="L20" href="#L20">20 </a><span class="com">// 	// global variable for sdl;</span>
+<a class="br" id="L21" href="#L21">21 </a><span class="com">// 	loader.LoadMsg ret;</span>
+<a class="br" id="L22" href="#L22">22 </a><span class="com">// 	// Load the SDL libraries from bindbc-sdl</span>
+<a class="br" id="L23" href="#L23">23 </a><span class="com">// 	// on the appropriate operating system</span>
+<a class="br" id="L24" href="#L24">24 </a><span class="com">// 	version(Windows){</span>
+<a class="br" id="L25" href="#L25">25 </a><span class="com">// 		writeln(&quot;Searching for SDL on Windows&quot;);</span>
+<a class="br" id="L26" href="#L26">26 </a><span class="com">// 		// NOTE: Windows folks I've defaulted into SDL3, but</span>
+<a class="br" id="L27" href="#L27">27 </a><span class="com">// 		// 			 will fallback to try to find SDL2 otherwise.</span>
+<a class="br" id="L28" href="#L28">28 </a><span class="com">// 		ret = loadSDL(&quot;SDL3.dll&quot;);</span>
+<a class="br" id="L29" href="#L29">29 </a><span class="com">// 		if(ret != sdlSupport){</span>
+<a class="br" id="L30" href="#L30">30 </a><span class="com">// 			writeln(&quot;Falling back on Windows to find SDL2.dll&quot;);</span>
+<a class="br" id="L31" href="#L31">31 </a><span class="com">// 			ret = loadSDL(&quot;SDL2.dll&quot;);</span>
+<a class="br" id="L32" href="#L32">32 </a><span class="com">// 		}</span>
+<a class="br" id="L33" href="#L33">33 </a><span class="com">// 	}</span>
+<a class="br" id="L34" href="#L34">34 </a><span class="com">// 	version(OSX){</span>
+<a class="br" id="L35" href="#L35">35 </a><span class="com">// 		writeln(&quot;Searching for SDL on Mac&quot;);</span>
+<a class="br" id="L36" href="#L36">36 </a><span class="com">// 		ret = loadSDL();</span>
+<a class="br" id="L37" href="#L37">37 </a><span class="com">// 	}</span>
+<a class="br" id="L38" href="#L38">38 </a><span class="com">// 	version(linux){ </span>
+<a class="br" id="L39" href="#L39">39 </a><span class="com">// 		writeln(&quot;Searching for SDL on Linux&quot;);</span>
+<a class="br" id="L40" href="#L40">40 </a><span class="com">// 		ret = loadSDL();</span>
+<a class="br" id="L41" href="#L41">41 </a><span class="com">// 	}</span>
+<a class="br" id="L42" href="#L42">42 </a>
+<a class="br" id="L43" href="#L43">43 </a><span class="com">// 	// Error if SDL cannot be loaded</span>
+<a class="br" id="L44" href="#L44">44 </a><span class="com">// 	if(ret != LoadMsg.success){</span>
+<a class="br" id="L45" href="#L45">45 </a><span class="com">// 		writeln(&quot;error loading SDL library&quot;);    </span>
+<a class="br" id="L46" href="#L46">46 </a><span class="com">// 		foreach( info; loader.errors){</span>
+<a class="br" id="L47" href="#L47">47 </a><span class="com">// 			writeln(info.error,':', info.message);</span>
+<a class="br" id="L48" href="#L48">48 </a><span class="com">// 		}</span>
+<a class="br" id="L49" href="#L49">49 </a><span class="com">// 	}</span>
+<a class="br" id="L50" href="#L50">50 </a><span class="com">// 	if(ret == LoadMsg.noLibrary){</span>
+<a class="br" id="L51" href="#L51">51 </a><span class="com">// 		writeln(&quot;error no library found&quot;);    </span>
+<a class="br" id="L52" href="#L52">52 </a><span class="com">// 	}</span>
+<a class="br" id="L53" href="#L53">53 </a><span class="com">// 	if(ret == LoadMsg.badLibrary){</span>
+<a class="br" id="L54" href="#L54">54 </a><span class="com">// 		writeln(&quot;Eror badLibrary, missing symbols, perhaps an older or very new version of SDL is causing the problem?&quot;);</span>
+<a class="br" id="L55" href="#L55">55 </a><span class="com">// 	}</span>
+<a class="br" id="L56" href="#L56">56 </a>
+<a class="br" id="L57" href="#L57">57 </a><span class="com">// 	if(ret == LoadMsg.success){</span>
+<a class="br" id="L58" href="#L58">58 </a><span class="com">// 		import std.conv;</span>
+<a class="br" id="L59" href="#L59">59 </a><span class="com">// 		int sdlversion = SDL_GetVersion();</span>
+<a class="br" id="L60" href="#L60">60 </a><span class="com">// 		string msg = &quot;Your SDL version(&quot;~sdlversion.to!string~&quot;) loaded was: &quot;~</span>
+<a class="br" id="L61" href="#L61">61 </a><span class="com">// 			to!string(SDL_VERSIONNUM_MAJOR(sdlversion))~&quot;.&quot;~</span>
+<a class="br" id="L62" href="#L62">62 </a><span class="com">// 			to!string(SDL_VERSIONNUM_MINOR(sdlversion))~&quot;.&quot;~</span>
+<a class="br" id="L63" href="#L63">63 </a><span class="com">// 			to!string(SDL_VERSIONNUM_MICRO(sdlversion));</span>
+<a class="br" id="L64" href="#L64">64 </a><span class="com">// 		writeln(msg);</span>
+<a class="br" id="L65" href="#L65">65 </a><span class="com">// 		if(SDL_VERSIONNUM_MAJOR(sdlversion)==2){</span>
+<a class="br" id="L66" href="#L66">66 </a><span class="com">// 			writeln(&quot;Note: We are expecting SDL version 3, and found SDL2 on your system. Please install SDL3&quot;);</span>
+<a class="br" id="L67" href="#L67">67 </a><span class="com">// 		}</span>
+<a class="br" id="L68" href="#L68">68 </a><span class="com">// 	}</span>
+<a class="br" id="L69" href="#L69">69 </a><span class="com">// 	// Initialize SDL</span>
+<a class="br" id="L70" href="#L70">70 </a><span class="com">// 	SDL_InitFlags flags = SDL_INIT_VIDEO | SDL_INIT_EVENTS | SDL_INIT_AUDIO;</span>
+<a class="br" id="L71" href="#L71">71 </a><span class="com">// 	if(SDL_Init(flags)){</span>
+<a class="br" id="L72" href="#L72">72 </a><span class="com">// 		writeln(&quot;SDL initialized with flags: &quot;,flags);</span>
+<a class="br" id="L73" href="#L73">73 </a><span class="com">// 	}else{</span>
+<a class="br" id="L74" href="#L74">74 </a><span class="com">// 		writeln(&quot;SDL_Init errors:&quot;, fromStringz(SDL_GetError()));</span>
+<a class="br" id="L75" href="#L75">75 </a><span class="com">// 	}</span>
+<a class="br" id="L76" href="#L76">76 </a>
+<a class="br" id="L77" href="#L77">77 </a><span class="com">// }</span>
+<a class="br" id="L78" href="#L78">78 </a>
+<a class="br" id="L79" href="#L79">79 </a><span class="type">void</span> <a class="hid" title="engine.sdl_abstraction.instantiateSDL" href="engine.sdl_abstraction.d.html#L79">instantiateSDL</a>(){
+<a class="br" id="L80" href="#L80">80 </a>	<span class="com">// global variable for sdl;</span>
+<a class="br" id="L81" href="#L81">81 </a>	<a class="hid" title="engine.sdl_abstraction.loader" href="engine.sdl_abstraction.d.html#L13">loader.LoadMsg</a> <span class="hid">ret</span>;
+<a class="br" id="L82" href="#L82">82 </a>	<span class="com">// Load the SDL libraries from bindbc-sdl</span>
+<a class="br" id="L83" href="#L83">83 </a>	<span class="com">// on the appropriate operating system</span>
+<a class="br" id="L84" href="#L84">84 </a>	<span class="kwrd">version</span>(<span class="hid">Windows</span>){
+<a class="br" id="L85" href="#L85">85 </a>		<span class="hid">writeln</span>(<span class="str">&quot;Searching for SDL on Windows&quot;</span>);
+<a class="br" id="L86" href="#L86">86 </a>		<span class="com">// NOTE: Windows folks I've defaulted into SDL3, but</span>
+<a class="br" id="L87" href="#L87">87 </a>		<span class="com">// 			 will fallback to try to find SDL2 otherwise.</span>
+<a class="br" id="L88" href="#L88">88 </a>		<span class="hid">ret</span> = <span class="hid">loadSDL</span>(<span class="str">&quot;SDL3.dll&quot;</span>);
+<a class="br" id="L89" href="#L89">89 </a>		<span class="kwrd">if</span>(<span class="hid">ret</span> != <span class="hid">sdlSupport</span>){
+<a class="br" id="L90" href="#L90">90 </a>			<span class="hid">writeln</span>(<span class="str">&quot;Falling back on Windows to find SDL2.dll&quot;</span>);
+<a class="br" id="L91" href="#L91">91 </a>			<span class="hid">ret</span> = <span class="hid">loadSDL</span>(<span class="str">&quot;SDL2.dll&quot;</span>);
+<a class="br" id="L92" href="#L92">92 </a>		}
+<a class="br" id="L93" href="#L93">93 </a>	}
+<a class="br" id="L94" href="#L94">94 </a>	<span class="kwrd">version</span>(<span class="hid">OSX</span>){
+<a class="br" id="L95" href="#L95">95 </a>		<span class="hid">writeln</span>(<span class="str">&quot;Searching for SDL on Mac&quot;</span>);
+<a class="br" id="L96" href="#L96">96 </a>		<span class="hid">ret</span> = <span class="hid">loadSDL</span>();
+<a class="br" id="L97" href="#L97">97 </a>	}
+<a class="br" id="L98" href="#L98">98 </a>	<span class="kwrd">version</span>(<span class="hid">linux</span>){ 
+<a class="br" id="L99" href="#L99">99 </a>		<span class="hid">writeln</span>(<span class="str">&quot;Searching for SDL on Linux&quot;</span>);
+<a class="br" id="L100" href="#L100">100 </a>		<span class="hid">ret</span> = <span class="hid">loadSDL</span>();
+<a class="br" id="L101" href="#L101">101 </a>	}
+<a class="br" id="L102" href="#L102">102 </a>
+<a class="br" id="L103" href="#L103">103 </a>	<span class="com">// Error if SDL cannot be loaded</span>
+<a class="br" id="L104" href="#L104">104 </a>	<span class="kwrd">if</span>(<span class="hid">ret</span> != <span class="hid">LoadMsg.success</span>){
+<a class="br" id="L105" href="#L105">105 </a>		<span class="hid">writeln</span>(<span class="str">&quot;error loading SDL library&quot;</span>);    
+<a class="br" id="L106" href="#L106">106 </a>		<span class="kwrd">foreach</span>( <span class="hid">info</span>; <a class="hid" title="engine.sdl_abstraction.loader" href="engine.sdl_abstraction.d.html#L13">loader.errors</a>){
+<a class="br" id="L107" href="#L107">107 </a>			<span class="hid">writeln</span>(<span class="hid">info.error</span>,<span class="str">':'</span>, <span class="hid">info.message</span>);
+<a class="br" id="L108" href="#L108">108 </a>		}
+<a class="br" id="L109" href="#L109">109 </a>	}
+<a class="br" id="L110" href="#L110">110 </a>	<span class="kwrd">if</span>(<span class="hid">ret</span> == <span class="hid">LoadMsg.noLibrary</span>){
+<a class="br" id="L111" href="#L111">111 </a>		<span class="hid">writeln</span>(<span class="str">&quot;error no library found&quot;</span>);    
+<a class="br" id="L112" href="#L112">112 </a>	}
+<a class="br" id="L113" href="#L113">113 </a>	<span class="kwrd">if</span>(<span class="hid">ret</span> == <span class="hid">LoadMsg.badLibrary</span>){
+<a class="br" id="L114" href="#L114">114 </a>		<span class="hid">writeln</span>(<span class="str">&quot;Eror badLibrary, missing symbols, perhaps an older or very new version of SDL is causing the problem?&quot;</span>);
+<a class="br" id="L115" href="#L115">115 </a>	}
+<a class="br" id="L116" href="#L116">116 </a>
+<a class="br" id="L117" href="#L117">117 </a>	<span class="kwrd">if</span>(<span class="hid">ret</span> == <span class="hid">LoadMsg.success</span>){
+<a class="br" id="L118" href="#L118">118 </a>		<span class="kwrd">import</span> <span class="hid">std.conv</span>;
+<a class="br" id="L119" href="#L119">119 </a>		<span class="type">int</span> <span class="hid">sdlversion</span> = <span class="hid">SDL_GetVersion</span>();
+<a class="br" id="L120" href="#L120">120 </a>		<span class="type">string</span> <span class="hid">msg</span> = <span class="str">&quot;Your SDL version(&quot;</span>~<span class="hid">sdlversion.to</span>!<span class="type">string</span>~<span class="str">&quot;) loaded was: &quot;</span>~
+<a class="br" id="L121" href="#L121">121 </a>			<span class="hid">to</span>!<span class="type">string</span>(<span class="hid">SDL_VERSIONNUM_MAJOR</span>(<span class="hid">sdlversion</span>))~<span class="str">&quot;.&quot;</span>~
+<a class="br" id="L122" href="#L122">122 </a>			<span class="hid">to</span>!<span class="type">string</span>(<span class="hid">SDL_VERSIONNUM_MINOR</span>(<span class="hid">sdlversion</span>))~<span class="str">&quot;.&quot;</span>~
+<a class="br" id="L123" href="#L123">123 </a>			<span class="hid">to</span>!<span class="type">string</span>(<span class="hid">SDL_VERSIONNUM_MICRO</span>(<span class="hid">sdlversion</span>));
+<a class="br" id="L124" href="#L124">124 </a>		<span class="hid">writeln</span>(<span class="hid">msg</span>);
+<a class="br" id="L125" href="#L125">125 </a>		<span class="kwrd">if</span>(<span class="hid">SDL_VERSIONNUM_MAJOR</span>(<span class="hid">sdlversion</span>)==<span class="num">2</span>){
+<a class="br" id="L126" href="#L126">126 </a>			<span class="hid">writeln</span>(<span class="str">&quot;Note: We are expecting SDL version 3, and found SDL2 on your system. Please install SDL3&quot;</span>);
+<a class="br" id="L127" href="#L127">127 </a>		}
+<a class="br" id="L128" href="#L128">128 </a>	}
+<a class="br" id="L129" href="#L129">129 </a>	<span class="com">// Initialize SDL</span>
+<a class="br" id="L130" href="#L130">130 </a>	<span class="hid">SDL_InitFlags</span> <span class="hid">flags</span> = <span class="hid">SDL_INIT_VIDEO</span> | <span class="hid">SDL_INIT_EVENTS</span> | <span class="hid">SDL_INIT_AUDIO</span>;
+<a class="br" id="L131" href="#L131">131 </a>	<span class="kwrd">if</span>(<span class="hid">SDL_Init</span>(<span class="hid">flags</span>)){
+<a class="br" id="L132" href="#L132">132 </a>		<span class="hid">writeln</span>(<span class="str">&quot;SDL initialized with flags: &quot;</span>,<span class="hid">flags</span>);
+<a class="br" id="L133" href="#L133">133 </a>	}<span class="kwrd">else</span>{
+<a class="br" id="L134" href="#L134">134 </a>		<span class="hid">writeln</span>(<span class="str">&quot;SDL_Init errors:&quot;</span>, <span class="hid">fromStringz</span>(<span class="hid">SDL_GetError</span>()));
+<a class="br" id="L135" href="#L135">135 </a>	}
+<a class="br" id="L136" href="#L136">136 </a>}
+<a class="br" id="L137" href="#L137">137 </a>
+<a class="br" id="L138" href="#L138">138 </a><span class="type">void</span> <a class="hid" title="engine.sdl_abstraction.destroySDL" href="engine.sdl_abstraction.d.html#L138">destroySDL</a>(){
+<a class="br" id="L139" href="#L139">139 </a>	<span class="hid">SDL_Quit</span>();
+<a class="br" id="L140" href="#L140">140 </a>	<span class="hid">writeln</span>(<span class="str">&quot;Shutting Down SDL&quot;</span>);
+<a class="br" id="L141" href="#L141">141 </a>}
+<a class="br" id="L142" href="#L142">142 </a>
+<a class="br" id="L143" href="#L143">143 </a><span class="com">// /// At the module level, when we terminate, we make sure to </span>
+<a class="br" id="L144" href="#L144">144 </a><span class="com">// /// terminate SDL, which is initialized at the start of the application.</span>
+<a class="br" id="L145" href="#L145">145 </a><span class="com">// shared static ~this(){</span>
+<a class="br" id="L146" href="#L146">146 </a><span class="com">// 	// Quit the SDL Application </span>
+<a class="br" id="L147" href="#L147">147 </a><span class="com">// 	SDL_Quit();</span>
+<a class="br" id="L148" href="#L148">148 </a><span class="com">// 	writeln(&quot;Shutting Down SDL&quot;);</span>
+<a class="br" id="L149" href="#L149">149 </a><span class="com">// }</span></pre></div>
+		<div id="page-nav">
+		<div id="source-navigation"><div class="list-holder"><ul><li><a href="../engine.sdl_abstraction.html" class="docs">[Docs] </a><a href="#L1">engine.sdl_abstraction</a><ul><li><a href="#L8">std.stdio</a></li><li><a href="#L9">std.string</a></li><li><a href="#L11">bindbc.sdl</a></li><li><a href="#L12">bindbc.loader.sharedlib</a></li><li><a href="#L13">loader</a></li><li><a href="#L79">instantiateSDL</a></li><li><a href="#L138">destroySDL</a></li></ul></li></ul></div></div></div>
+	</div>
+	<div id="page-footer">Page generated by <a href="https://github.com/adamdruppe/adrdox">adrdox</a></div>
+</body>
+</html>

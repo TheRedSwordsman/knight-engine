@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+        <title>engine.scene (engine.scene)</title>
+	<meta charset="utf-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1" />
+        <link rel="stylesheet" href="style.css" />
+        <script type="text/javascript" src="script.js"></script>
+
+	
+	<link rel="prefetch" href="search-results.html" />
+</head>
+<body>
+	<div id="page-header">
+		<div id="logotype">
+		<span>Knight Engine</span>
+		<nav>
+			<a href="http://dlang.org/">Dlang.org</a>
+		</nav>
+		</div>
+
+		<form id="search" action="search-docs.html">
+			<input placeholder="Find a symbol name..." type="search" name="searchTerm" />
+			<input type="submit" value="Go" />
+		</form>
+	</div>
+	<div id="page-body">
+		<div id="page-content">
+		<h1>engine.scene</h1><div class="breadcrumbs"><a href="engine.html" class="breadcrumb">engine</a> </div><div><div class="documentation-comment synopsis"><div><span class="undocumented-note">Undocumented in source.</span></div></div></div><div class="annotated-prototype"></div><h2 id="members"><a href="#members" class="header-anchor">Members</a></h2><h3 class="member-list-header hide-from-toc" id="alias"><a href="#alias" class="header-anchor">Aliases</a></h3><dl class="member-list native"><dt><a href="engine.scene._Camera.html">Camera</a><div class="simplified-prototype" style="max-width: 26ch;"><span class="builtin-type">alias</span> <span class="name">Camera</span> = <tt class="highlighted"><span class="hid">SDL_FRect</span></tt></div></dt><dd><div><span class="undocumented-note">Undocumented in source.</span></div></dd></dl><h3 class="member-list-header hide-from-toc" id="class"><a href="#class" class="header-anchor">Classes</a></h3><dl class="member-list native"><dt><a href="engine.scene._Breadth_First_Traversal.html">BreadthFirstTraversal</a><div class="simplified-prototype" style="max-width: 29ch;"><span class="builtin-type">class</span> <span class="name">BreadthFirstTraversal</span></div></dt><dd><div><span class="undocumented-note">Undocumented in source.</span></div></dd><dt><a href="engine.scene._Depth_First_Traversal.html">DepthFirstTraversal</a><div class="simplified-prototype" style="max-width: 27ch;"><span class="builtin-type">class</span> <span class="name">DepthFirstTraversal</span></div></dt><dd><div><p>NOTE: I had difficulty injecting logic into the traversal that executes at each
+node, so currently the usage looks like this:
+    auto depth = new DepthFirstTraversal(mTree.mRoot);
+    while (depth.queue.length &gt; 0){
+        TreeNode node = depth.Traverse();
+        if (node.mObject){
+            node.mObject.Update();
+        }
+    }</p></div></dd><dt><a href="engine.scene._Tree_Node.html">TreeNode</a><div class="simplified-prototype" style="max-width: 15ch;"><span class="builtin-type">class</span> <span class="name">TreeNode</span></div></dt><dd><div><span class="undocumented-note">Undocumented in source.</span></div></dd></dl><h3 class="member-list-header hide-from-toc" id="function"><a href="#function" class="header-anchor">Functions</a></h3><dl class="member-list native"><dt><a href="engine.scene.as_Float.html">asFloat</a><div class="simplified-prototype" style="max-width: 28ch;"><tt class="highlighted"><span class="type">float</span></tt> <span class="name">asFloat</span>(JSONValue v)</div></dt><dd><div><span class="undocumented-note">Undocumented in source. Be warned that the author may not have intended to support it.</span></div></dd></dl><h3 class="member-list-header hide-from-toc" id="interface"><a href="#interface" class="header-anchor">Interfaces</a></h3><dl class="member-list native"><dt><a href="engine.scene._I_Traversal_Algorithm.html">ITraversalAlgorithm</a><div class="simplified-prototype" style="max-width: 31ch;"><span class="builtin-type">interface</span> <span class="name">ITraversalAlgorithm</span></div></dt><dd><div><span class="undocumented-note">Undocumented in source.</span></div></dd></dl><h3 class="member-list-header hide-from-toc" id="struct"><a href="#struct" class="header-anchor">Structs</a></h3><dl class="member-list native"><dt><a href="engine.scene._Scene.html">Scene</a><div class="simplified-prototype" style="max-width: 13ch;"><span class="builtin-type">struct</span> <span class="name">Scene</span></div></dt><dd><div><span class="undocumented-note">Undocumented in source.</span></div></dd><dt><a href="engine.scene._Scene_Tree.html">SceneTree</a><div class="simplified-prototype" style="max-width: 17ch;"><span class="builtin-type">struct</span> <span class="name">SceneTree</span></div></dt><dd><div><p>NOTE: If we use a scene tree, this doesn't feature any serialization.
+This design supports building the scene tree from scratch from a json file,
+and doesn't save it. If we end up using this design, we should find 
+a serialization approach and include a Save() as well as Load().</p></div></dd></dl><div></div></div>
+		<div id="page-nav"><a href="engine.html" class="parent">engine</a> 
+		<span class="type-separator">modules</span><ul><li><a href="engine.component.html" class="module">component</a></li><li><a href="engine.events.html" class="module">events</a></li><li><a href="engine.framemanager.html" class="module">framemanager</a></li><li><a href="engine.gameapp.html" class="module">gameapp</a></li><li><a href="engine.gameobject.html" class="module">gameobject</a></li><li><a href="engine.inputmanager.html" class="module">inputmanager</a></li><li><a href="engine.math.html" class="module">math</a></li><li><a href="engine.pieces.html" class="module">pieces</a></li><li><a href="engine.resourcemanager.html" class="module">resourcemanager</a></li><li><a href="engine.scene.html" class="module current">scene</a></li><li><a href="engine.script.html" class="module">script</a></li><li><a href="engine.sdl_abstraction.html" class="module">sdl_abstraction</a></li><li><a href="engine.turnsystem.html" class="module">turnsystem</a></li></ul></div>
+	</div>
+	<div id="page-footer">Page generated by <a href="https://github.com/adamdruppe/adrdox">adrdox</a></div>
+</body>
+</html>

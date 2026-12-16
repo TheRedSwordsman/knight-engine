@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+        <title>engine.turnsystem source code</title>
+	<meta charset="utf-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1" />
+        <link rel="stylesheet" href="../style.css" />
+        <script type="text/javascript" src="../script.js"></script>
+
+	
+	<link rel="prefetch" href="../search-results.html" />
+</head>
+<body>
+	<div id="page-header">
+		<div id="logotype">
+		<span>Documentation</span>
+		<nav>
+			<a href="http://dlang.org/">Dlang.org</a>
+		</nav>
+		</div>
+
+		<form id="search" action="../search-docs.html">
+			<input placeholder="Find a symbol name..." type="search" name="searchTerm" />
+			<input type="submit" value="Go" />
+		</form>
+	</div>
+	<div id="page-body">
+		<div id="page-content">
+		<pre class="d_code highlighted with-line-wrappers"><a class="br" id="L1" href="#L1">1 </a><span class="kwrd">module</span> <a class="hid" title="engine.turnsystem.engine" href="engine.turnsystem.d.html#L5">engine.turnsystem</a>;
+<a class="br" id="L2" href="#L2">2 </a>
+<a class="br" id="L3" href="#L3">3 </a><span class="kwrd">import</span> <span class="hid">std.json</span>;
+<a class="br" id="L4" href="#L4">4 </a><span class="kwrd">import</span> <span class="hid">bindbc.sdl</span>;
+<a class="br" id="L5" href="#L5">5 </a><span class="kwrd">import</span> <a class="hid" title="engine.turnsystem.engine" href="engine.turnsystem.d.html#L5">engine</a>;
+<a class="br" id="L6" href="#L6">6 </a><span class="kwrd">import</span> <span class="hid">std.typecons</span>;
+<a class="br" id="L7" href="#L7">7 </a>
+<a class="br" id="L8" href="#L8">8 </a><span class="kwrd">enum</span> <a class="hid" title="engine.turnsystem.State" href="engine.turnsystem.d.html#L8">State</a> {<span class="hid">WAITING</span>, <span class="hid">RUNNING</span>}
+<a class="br" id="L9" href="#L9">9 </a>
+<a class="br" id="L10" href="#L10">10 </a><span class="kwrd">struct</span> <a class="hid" title="engine.turnsystem.TurnSystem" href="engine.turnsystem.d.html#L10">TurnSystem</a> {
+<a class="br" id="L11" href="#L11">11 </a>
+<a class="br" id="L12" href="#L12">12 </a>    <span class="com">// Data structure storing full turns</span>
+<a class="br" id="L13" href="#L13">13 </a>    <span class="com">// (Might be a 2D array instead)</span>
+<a class="br" id="L14" href="#L14">14 </a>
+<a class="br" id="L15" href="#L15">15 </a>    
+<a class="br" id="L16" href="#L16">16 </a>    <span class="kwrd">package</span>:
+<a class="br" id="L17" href="#L17">17 </a>    <a class="hid" title="engine.turnsystem.TurnPhase" href="engine.turnsystem.d.html#L167">TurnPhase</a>[<span class="type">string</span>] <span class="hid">mPhaseList</span> = <span class="kwrd">null</span>;
+<a class="br" id="L18" href="#L18">18 </a>    <span class="hid">ClassInfo</span>[<span class="type">string</span>] <span class="hid">mPhaseTypes</span> = <span class="kwrd">null</span>; 
+<a class="br" id="L19" href="#L19">19 </a>    <span class="type">string</span> <span class="hid">mStartingPhaseName</span>;
+<a class="br" id="L20" href="#L20">20 </a>    <span class="type">string</span> <span class="hid">mCurrentPhaseName</span>;
+<a class="br" id="L21" href="#L21">21 </a>    <span class="hid">size_t</span> <span class="hid">mCurrentPlayer</span>;
+<a class="br" id="L22" href="#L22">22 </a>    <span class="hid">size_t</span> <span class="hid">mTurnNumber</span> = <span class="num">0</span>;
+<a class="br" id="L23" href="#L23">23 </a>    
+<a class="br" id="L24" href="#L24">24 </a>
+<a class="br" id="L25" href="#L25">25 </a>
+<a class="br" id="L26" href="#L26">26 </a>    <span class="kwrd">public</span>:
+<a class="br" id="L27" href="#L27">27 </a>
+<a class="br" id="L28" href="#L28">28 </a>    <span class="type">string</span> <span class="hid">craig</span> = <span class="str">&quot;&quot;</span>;
+<a class="br" id="L29" href="#L29">29 </a>    <span class="kwrd">this</span>(<span class="type">string</span> <span class="hid">craig</span>){ <span class="kwrd">this</span>.<span class="hid">craig</span> = <span class="hid">craig</span>; }
+<a class="br" id="L30" href="#L30">30 </a>    
+<a class="br" id="L31" href="#L31">31 </a>    <span class="hid">size_t</span> <span class="hid">currentPlayer</span>() =&gt; <span class="hid">mCurrentPlayer</span>;
+<a class="br" id="L32" href="#L32">32 </a>    <span class="hid">size_t</span> <span class="hid">currentPlayer</span>(<span class="hid">size_t</span> <span class="hid">value</span>) =&gt; (<span class="hid">mCurrentPlayer</span> = <span class="hid">value</span>);
+<a class="br" id="L33" href="#L33">33 </a>    
+<a class="br" id="L34" href="#L34">34 </a>    <span class="hid">size_t</span> <span class="hid">turnNumber</span>() =&gt; <span class="hid">mTurnNumber</span>;
+<a class="br" id="L35" href="#L35">35 </a>    <span class="hid">size_t</span> <span class="hid">turnNumber</span>(<span class="hid">size_t</span> <span class="hid">value</span>) =&gt; (<span class="hid">mTurnNumber</span> = <span class="hid">value</span>);
+<a class="br" id="L36" href="#L36">36 </a>
+<a class="br" id="L37" href="#L37">37 </a>    <span class="com">// Update with however turns are going to be represented in JSON</span>
+<a class="br" id="L38" href="#L38">38 </a>    <span class="type">void</span> <span class="hid">LoadTurns</span>(<span class="hid">JSONValue</span> <span class="hid">turnData</span>){
+<a class="br" id="L39" href="#L39">39 </a>        <span class="com">// Temporary; populating with a test turn</span>
+<a class="br" id="L40" href="#L40">40 </a>        <span class="hid">mCurrentPlayer</span> = <span class="num">0</span>;    
+<a class="br" id="L41" href="#L41">41 </a>        <span class="hid">mTurnNumber</span> = <span class="num">0</span>;
+<a class="br" id="L42" href="#L42">42 </a>
+<a class="br" id="L43" href="#L43">43 </a>        <span class="hid">ClassInfo</span>[<span class="type">string</span>] <span class="hid">classInfos</span> = <span class="hid">GetPhaseClassInfos</span>();
+<a class="br" id="L44" href="#L44">44 </a>        <span class="kwrd">foreach</span>(<span class="type">string</span> <span class="hid">phaseName</span>, <span class="hid">JSONValue</span> <span class="hid">phaseClassJSON</span>; <span class="hid">turnData</span>[<span class="str">&quot;phases&quot;</span>]) {
+<a class="br" id="L45" href="#L45">45 </a>            <span class="type">string</span> <span class="hid">phaseClass</span> = <span class="hid">phaseClassJSON.str</span>;
+<a class="br" id="L46" href="#L46">46 </a>            <span class="kwrd">if</span>(<span class="hid">phaseClass</span> <span class="kwrd">in</span> <span class="hid">classInfos</span>) {
+<a class="br" id="L47" href="#L47">47 </a>                <span class="hid">AddPhase</span>(<span class="hid">phaseName</span>, <span class="hid">classInfos</span>[<span class="hid">phaseClass</span>]);
+<a class="br" id="L48" href="#L48">48 </a>                <span class="hid">writeln</span>(<span class="hid">phaseName</span>~<span class="str">&quot; &#8594; &quot;</span>~<span class="hid">phaseClass</span>);
+<a class="br" id="L49" href="#L49">49 </a>            } <span class="kwrd">else</span> {
+<a class="br" id="L50" href="#L50">50 </a>                <span class="hid">AddPhase</span>(<span class="hid">phaseName</span>, <span class="kwrd">new</span> <a class="hid" title="engine.turnsystem.TurnPhase" href="engine.turnsystem.d.html#L167">TurnPhase</a>());
+<a class="br" id="L51" href="#L51">51 </a>                <span class="hid">writeln</span>(<span class="str">&quot;ERROR: failed to find TurnPhase class &quot;</span>~<span class="hid">phaseClass</span>);
+<a class="br" id="L52" href="#L52">52 </a>            }
+<a class="br" id="L53" href="#L53">53 </a>        }
+<a class="br" id="L54" href="#L54">54 </a>        <span class="kwrd">if</span>(<span class="hid">mPhaseList.empty</span>) {
+<a class="br" id="L55" href="#L55">55 </a>            <span class="hid">AddPhase</span>(<span class="str">&quot;_empty&quot;</span>, <span class="kwrd">new</span> <a class="hid" title="engine.turnsystem.TurnPhase" href="engine.turnsystem.d.html#L167">TurnPhase</a>());
+<a class="br" id="L56" href="#L56">56 </a>        }
+<a class="br" id="L57" href="#L57">57 </a>        
+<a class="br" id="L58" href="#L58">58 </a>        <span class="hid">mStartingPhaseName</span> = <span class="hid">turnData</span>[<span class="str">&quot;start&quot;</span>].<span class="hid">str</span>;
+<a class="br" id="L59" href="#L59">59 </a>    }
+<a class="br" id="L60" href="#L60">60 </a>
+<a class="br" id="L61" href="#L61">61 </a>    <span class="type">void</span> <span class="hid">Start</span>(<span class="hid">Scene</span>* <span class="hid">sceneRef</span>) {
+<a class="br" id="L62" href="#L62">62 </a>
+<a class="br" id="L63" href="#L63">63 </a>        <span class="kwrd">foreach</span>(<span class="hid">phase</span>; <span class="hid">mPhaseList</span>){
+<a class="br" id="L64" href="#L64">64 </a>            <span class="hid">phase.mSceneRef</span> = <span class="hid">sceneRef</span>;
+<a class="br" id="L65" href="#L65">65 </a>        }
+<a class="br" id="L66" href="#L66">66 </a>        <span class="kwrd">if</span>(<span class="hid">startingPhaseName</span> <span class="kwrd">in</span> <span class="hid">mPhaseList</span>){
+<a class="br" id="L67" href="#L67">67 </a>            <span class="hid">mCurrentPhaseName</span> = <span class="hid">mStartingPhaseName</span>;
+<a class="br" id="L68" href="#L68">68 </a>        } <span class="kwrd">else</span> {
+<a class="br" id="L69" href="#L69">69 </a>            <span class="hid">mCurrentPhaseName</span> = <span class="hid">mPhaseList.keys.sort</span>[<span class="num">0</span>];
+<a class="br" id="L70" href="#L70">70 </a>        }
+<a class="br" id="L71" href="#L71">71 </a>        <span class="hid">currentPhase.OnPhaseEnter</span>(<span class="kwrd">new</span> <a class="hid" title="engine.turnsystem.TurnPhase" href="engine.turnsystem.d.html#L167">TurnPhase</a>());
+<a class="br" id="L72" href="#L72">72 </a>    }
+<a class="br" id="L73" href="#L73">73 </a>
+<a class="br" id="L74" href="#L74">74 </a>    <span class="type">void</span> <span class="hid">ClearPhases</span>() {
+<a class="br" id="L75" href="#L75">75 </a>        <span class="kwrd">foreach</span>(<span class="hid">_</span>, <a class="hid" title="engine.turnsystem.TurnPhase" href="engine.turnsystem.d.html#L167">TurnPhase</a> <span class="hid">phase</span> ; <span class="hid">mPhaseList</span>) {
+<a class="br" id="L76" href="#L76">76 </a>            <span class="hid">destroy</span>(<span class="hid">phase</span>);
+<a class="br" id="L77" href="#L77">77 </a>        }
+<a class="br" id="L78" href="#L78">78 </a>        <span class="hid">mPhaseList</span> = <span class="kwrd">null</span>;
+<a class="br" id="L79" href="#L79">79 </a>        <span class="hid">mPhaseTypes</span> = <span class="kwrd">null</span>;
+<a class="br" id="L80" href="#L80">80 </a>    }
+<a class="br" id="L81" href="#L81">81 </a>
+<a class="br" id="L82" href="#L82">82 </a>    <span class="type">void</span> <span class="hid">AddPhase</span>(<span class="type">string</span> <span class="hid">phaseName</span>, <span class="hid">ClassInfo</span> <span class="hid">classInfo</span>) {
+<a class="br" id="L83" href="#L83">83 </a>        <span class="com">// TurnPhase phase = cast(TurnPhase)(classInfo.create());</span>
+<a class="br" id="L84" href="#L84">84 </a>        <span class="com">// mPhaseList[phaseName] = phase;</span>
+<a class="br" id="L85" href="#L85">85 </a>        <span class="com">// mPhaseTypes[phaseName] = classInfo;</span>
+<a class="br" id="L86" href="#L86">86 </a>        <span class="com">// phase.mSceneRef = sceneRef;</span>
+<a class="br" id="L87" href="#L87">87 </a>        <span class="hid">AddPhase</span>(<span class="hid">phaseName</span>, <span class="kwrd">cast</span>(<a class="hid" title="engine.turnsystem.TurnPhase" href="engine.turnsystem.d.html#L167">TurnPhase</a>)(<span class="hid">classInfo.create</span>()));
+<a class="br" id="L88" href="#L88">88 </a>    }
+<a class="br" id="L89" href="#L89">89 </a>
+<a class="br" id="L90" href="#L90">90 </a>    <span class="type">void</span> <span class="hid">AddPhase</span>(<span class="type">string</span> <span class="hid">phaseName</span>, <span class="type">string</span> <span class="hid">className</span>) {
+<a class="br" id="L91" href="#L91">91 </a>        <span class="hid">ClassInfo</span>[<span class="type">string</span>] <span class="hid">classInfos</span> = <span class="hid">GetPhaseClassInfos</span>();
+<a class="br" id="L92" href="#L92">92 </a>        <span class="kwrd">if</span>(<span class="hid">className</span> <span class="kwrd">in</span> <span class="hid">classInfos</span>) {
+<a class="br" id="L93" href="#L93">93 </a>            <span class="hid">AddPhase</span>(<span class="hid">phaseName</span>, <span class="hid">GetPhaseClassInfos</span>()[<span class="hid">className</span>]);
+<a class="br" id="L94" href="#L94">94 </a>        } <span class="kwrd">else</span> {
+<a class="br" id="L95" href="#L95">95 </a>            <span class="hid">AddPhase</span>(<span class="hid">phaseName</span>, <span class="kwrd">new</span> <a class="hid" title="engine.turnsystem.TurnPhase" href="engine.turnsystem.d.html#L167">TurnPhase</a>());
+<a class="br" id="L96" href="#L96">96 </a>        }
+<a class="br" id="L97" href="#L97">97 </a>    }
+<a class="br" id="L98" href="#L98">98 </a>
+<a class="br" id="L99" href="#L99">99 </a>    <span class="type">void</span> <span class="hid">AddPhase</span>(<span class="type">string</span> <span class="hid">phaseName</span>, <a class="hid" title="engine.turnsystem.TurnPhase" href="engine.turnsystem.d.html#L167">TurnPhase</a> <span class="hid">phase</span>) {
+<a class="br" id="L100" href="#L100">100 </a>        <span class="hid">mPhaseList</span>[<span class="hid">phaseName</span>] = <span class="hid">phase</span>;
+<a class="br" id="L101" href="#L101">101 </a>        <span class="hid">mPhaseTypes</span>[<span class="hid">phaseName</span>] = <span class="kwrd">typeid</span>(<span class="hid">phase</span>);
+<a class="br" id="L102" href="#L102">102 </a>    }
+<a class="br" id="L103" href="#L103">103 </a>    
+<a class="br" id="L104" href="#L104">104 </a>
+<a class="br" id="L105" href="#L105">105 </a>
+<a class="br" id="L106" href="#L106">106 </a>    @<span class="hid">property</span> <span class="type">string</span> <span class="hid">startingPhaseName</span>() =&gt; <span class="hid">mStartingPhaseName</span>;
+<a class="br" id="L107" href="#L107">107 </a>    @<span class="hid">property</span> <span class="type">string</span> <span class="hid">startingPhaseName</span>(<span class="type">string</span> <span class="hid">value</span>) {
+<a class="br" id="L108" href="#L108">108 </a>        <span class="kwrd">if</span>(<span class="hid">value</span> <span class="kwrd">in</span> <span class="hid">mPhaseList</span>) {
+<a class="br" id="L109" href="#L109">109 </a>            <span class="hid">mStartingPhaseName</span> = <span class="hid">value</span>;
+<a class="br" id="L110" href="#L110">110 </a>        }
+<a class="br" id="L111" href="#L111">111 </a>        <span class="kwrd">return</span> <span class="hid">mStartingPhaseName</span>;
+<a class="br" id="L112" href="#L112">112 </a>    }
+<a class="br" id="L113" href="#L113">113 </a>    @<span class="hid">property</span> <a class="hid" title="engine.turnsystem.TurnPhase" href="engine.turnsystem.d.html#L167">TurnPhase</a> <span class="hid">currentPhase</span>() =&gt; <span class="hid">mPhaseList</span>[<span class="hid">mCurrentPhaseName</span>];
+<a class="br" id="L114" href="#L114">114 </a>    <span class="type">void</span> <span class="hid">SwitchPhase</span>(<span class="type">string</span> <span class="hid">phaseName</span>) {
+<a class="br" id="L115" href="#L115">115 </a>        <a class="hid" title="engine.turnsystem.TurnPhase" href="engine.turnsystem.d.html#L167">TurnPhase</a> <span class="hid">oldPhase</span> = <span class="hid">currentPhase</span>;
+<a class="br" id="L116" href="#L116">116 </a>        <a class="hid" title="engine.turnsystem.TurnPhase" href="engine.turnsystem.d.html#L167">TurnPhase</a> <span class="hid">newPhase</span> = <span class="hid">mPhaseList</span>[<span class="hid">phaseName</span>];
+<a class="br" id="L117" href="#L117">117 </a>        <span class="hid">oldPhase.OnPhaseExit</span>(<span class="hid">newPhase</span>);
+<a class="br" id="L118" href="#L118">118 </a>        <span class="hid">mCurrentPhaseName</span> = <span class="hid">phaseName</span>;
+<a class="br" id="L119" href="#L119">119 </a>        <span class="hid">newPhase.OnPhaseEnter</span>(<span class="hid">oldPhase</span>);
+<a class="br" id="L120" href="#L120">120 </a>    }
+<a class="br" id="L121" href="#L121">121 </a>
+<a class="br" id="L122" href="#L122">122 </a>    <a class="hid" title="engine.turnsystem.TurnPhase" href="engine.turnsystem.d.html#L167">TurnPhase</a> <span class="hid">GetPhase</span>(<span class="type">string</span> <span class="hid">phaseName</span>) =&gt; <span class="hid">mPhaseList</span>[<span class="hid">phaseName</span>];
+<a class="br" id="L123" href="#L123">123 </a>    <span class="type">string</span> <span class="hid">GetPhaseTypeString</span>(<span class="type">string</span> <span class="hid">name</span>) =&gt; <span class="hid">mPhaseTypes</span>[<span class="hid">name</span>].<a class="hid" title="engine.turnsystem.strippedName" href="engine.turnsystem.d.html#L182">strippedName</a>;
+<a class="br" id="L124" href="#L124">124 </a>    <span class="type">void</span> <span class="hid">RemovePhase</span>(<span class="type">string</span> <span class="hid">phaseName</span>) { <span class="hid">mPhaseList.remove</span>(<span class="hid">phaseName</span>); }
+<a class="br" id="L125" href="#L125">125 </a>
+<a class="br" id="L126" href="#L126">126 </a>    <span class="type">string</span>[] <span class="hid">GetPhaseNames</span>() =&gt; <span class="hid">mPhaseList.keys</span>;
+<a class="br" id="L127" href="#L127">127 </a>
+<a class="br" id="L128" href="#L128">128 </a>
+<a class="br" id="L129" href="#L129">129 </a>    <span class="hid">ClassInfo</span>[<span class="type">string</span>] <span class="hid">GetPhaseClassInfos</span>(){
+<a class="br" id="L130" href="#L130">130 </a>        <span class="hid">ClassInfo</span>[<span class="type">string</span>] <span class="hid">result</span> = <span class="kwrd">null</span>;
+<a class="br" id="L131" href="#L131">131 </a>        <span class="kwrd">foreach</span>(<span class="hid">mod</span>; <span class="hid">ModuleInfo</span>) {
+<a class="br" id="L132" href="#L132">132 </a>            <span class="kwrd">foreach</span>(<span class="hid">ClassInfo</span> <span class="hid">cInfo</span> ; <span class="hid">mod.localClasses</span>) {
+<a class="br" id="L133" href="#L133">133 </a>                <span class="kwrd">if</span>(<span class="hid">cInfo.base</span> &amp;&amp; <span class="hid">cInfo.base.name</span> == <span class="str">&quot;engine.turnsystem.TurnPhase&quot;</span>) {
+<a class="br" id="L134" href="#L134">134 </a>                    <span class="hid">writeln</span>(<span class="str">&quot;found class &quot;</span>~<span class="hid">cInfo.strippedName</span>);
+<a class="br" id="L135" href="#L135">135 </a>                    <span class="hid">result</span>[<span class="hid">cInfo.strippedName</span>] = <span class="hid">cInfo</span>;
+<a class="br" id="L136" href="#L136">136 </a>                } 
+<a class="br" id="L137" href="#L137">137 </a>            }
+<a class="br" id="L138" href="#L138">138 </a>        }
+<a class="br" id="L139" href="#L139">139 </a>        <span class="kwrd">return</span> <span class="hid">result</span>;
+<a class="br" id="L140" href="#L140">140 </a>    }
+<a class="br" id="L141" href="#L141">141 </a>
+<a class="br" id="L142" href="#L142">142 </a>    <span class="type">string</span>[] <span class="hid">GetPhaseClassNames</span>() =&gt; <span class="hid">GetPhaseClassInfos</span>().<span class="hid">keys</span>;
+<a class="br" id="L143" href="#L143">143 </a>    <span class="com">// string[] GetPhaseClassNames(){</span>
+<a class="br" id="L144" href="#L144">144 </a>    <span class="com">//     string[] result = [];</span>
+<a class="br" id="L145" href="#L145">145 </a>    <span class="com">//     foreach(ClassInfo cInfo ; GetPhaseClassInfos()) {</span>
+<a class="br" id="L146" href="#L146">146 </a>    <span class="com">//         string nameStripped = cInfo.name[cInfo.name.lastIndexOf('.')+1..$];</span>
+<a class="br" id="L147" href="#L147">147 </a>    <span class="com">//         TurnPhase phaseObj = cast(TurnPhase)(cInfo.create());</span>
+<a class="br" id="L148" href="#L148">148 </a>    <span class="com">//         if (result.find(nameStripped).empty) {</span>
+<a class="br" id="L149" href="#L149">149 </a>    <span class="com">//             result ~= cInfo.name[cInfo.name.lastIndexOf('.')+1..$];</span>
+<a class="br" id="L150" href="#L150">150 </a>    <span class="com">//         }</span>
+<a class="br" id="L151" href="#L151">151 </a>    <span class="com">//     }</span>
+<a class="br" id="L152" href="#L152">152 </a>    <span class="com">//     return result;</span>
+<a class="br" id="L153" href="#L153">153 </a>    <span class="com">// }</span>
+<a class="br" id="L154" href="#L154">154 </a>
+<a class="br" id="L155" href="#L155">155 </a>}
+<a class="br" id="L156" href="#L156">156 </a>
+<a class="br" id="L157" href="#L157">157 </a><span class="com">// An initial framework we can update.</span>
+<a class="br" id="L158" href="#L158">158 </a>
+<a class="br" id="L159" href="#L159">159 </a><span class="com">// struct Turn {</span>
+<a class="br" id="L160" href="#L160">160 </a><span class="com">//     TurnPhase mPhase;</span>
+<a class="br" id="L161" href="#L161">161 </a><span class="com">//     size_t mPlayer;</span>
+<a class="br" id="L162" href="#L162">162 </a><span class="com">//     int[] mValidActions;</span>
+<a class="br" id="L163" href="#L163">163 </a><span class="com">// }</span>
+<a class="br" id="L164" href="#L164">164 </a>
+<a class="br" id="L165" href="#L165">165 </a><span class="com">// The developer will extend TurnPhaseScript (instead of ScriptComponent)</span>
+<a class="br" id="L166" href="#L166">166 </a><span class="com">// to define functionality for phases</span>
+<a class="br" id="L167" href="#L167">167 </a><span class="kwrd">class</span> <a class="hid" title="engine.turnsystem.TurnPhase" href="engine.turnsystem.d.html#L167">TurnPhase</a> {
+<a class="br" id="L168" href="#L168">168 </a>
+<a class="br" id="L169" href="#L169">169 </a>    <span class="kwrd">package</span>:
+<a class="br" id="L170" href="#L170">170 </a>    <span class="hid">Scene</span>* <span class="hid">mSceneRef</span>;
+<a class="br" id="L171" href="#L171">171 </a>
+<a class="br" id="L172" href="#L172">172 </a>    <span class="kwrd">public</span>:
+<a class="br" id="L173" href="#L173">173 </a>    <span class="type">void</span> <span class="hid">OnPhaseEnter</span>(<a class="hid" title="engine.turnsystem.TurnPhase" href="engine.turnsystem.d.html#L167">TurnPhase</a> <span class="hid">previousPhase</span>) {}
+<a class="br" id="L174" href="#L174">174 </a>    <span class="type">void</span> <span class="hid">OnClick</span>(<span class="hid">Vector2</span> <span class="hid">mousePosition</span>) {}
+<a class="br" id="L175" href="#L175">175 </a>    <span class="type">void</span> <span class="hid">OnEvent</span>(<span class="hid">Event</span> <span class="hid">event</span>) {}
+<a class="br" id="L176" href="#L176">176 </a>    <span class="type">void</span> <span class="hid">Update</span>() {}
+<a class="br" id="L177" href="#L177">177 </a>    <span class="type">void</span> <span class="hid">OnPhaseExit</span>(<a class="hid" title="engine.turnsystem.TurnPhase" href="engine.turnsystem.d.html#L167">TurnPhase</a> <span class="hid">incomingPhase</span>) {}
+<a class="br" id="L178" href="#L178">178 </a>    @<span class="hid">property</span> <span class="hid">Scene</span>* <span class="hid">scene</span>() =&gt; <span class="hid">mSceneRef</span>;
+<a class="br" id="L179" href="#L179">179 </a>    
+<a class="br" id="L180" href="#L180">180 </a>}
+<a class="br" id="L181" href="#L181">181 </a>
+<a class="br" id="L182" href="#L182">182 </a><span class="type">string</span> <a class="hid" title="engine.turnsystem.strippedName" href="engine.turnsystem.d.html#L182">strippedName</a>(<span class="hid">ClassInfo</span> <span class="hid">cInfo</span>) =&gt; <span class="hid">cInfo.name</span>[<span class="hid">cInfo.name.lastIndexOf</span>(<span class="str">'.'</span>)+<span class="num">1</span>..$];</pre></div>
+		<div id="page-nav">
+		<div id="source-navigation"><div class="list-holder"><ul><li><a href="#L1">engine.turnsystem</a><ul><li><a href="#L3">std.json</a></li><li><a href="#L4">bindbc.sdl</a></li><li><a href="#L5">engine</a></li><li><a href="#L6">std.typecons</a></li><li><a href="#L8">State</a></li><li><a href="#L10">TurnSystem</a><ul><li><a href="#L17">mPhaseList</a></li><li><a href="#L18">mPhaseTypes</a></li><li><a href="#L19">mStartingPhaseName</a></li><li><a href="#L20">mCurrentPhaseName</a></li><li><a href="#L21">mCurrentPlayer</a></li><li><a href="#L22">mTurnNumber</a></li><li><a href="#L28">craig</a></li><li><a href="#L29">this</a></li><li><a href="#L31">currentPlayer</a></li><li><a href="#L32">currentPlayer</a></li><li><a href="#L34">turnNumber</a></li><li><a href="#L35">turnNumber</a></li><li><a href="#L38">LoadTurns</a></li><li><a href="#L61">Start</a></li><li><a href="#L74">ClearPhases</a></li><li><a href="#L82">AddPhase</a></li><li><a href="#L90">AddPhase</a></li><li><a href="#L99">AddPhase</a></li><li><a href="#L106">startingPhaseName</a></li><li><a href="#L107">startingPhaseName</a></li><li><a href="#L113">currentPhase</a></li><li><a href="#L114">SwitchPhase</a></li><li><a href="#L122">GetPhase</a></li><li><a href="#L123">GetPhaseTypeString</a></li><li><a href="#L124">RemovePhase</a></li><li><a href="#L126">GetPhaseNames</a></li><li><a href="#L129">GetPhaseClassInfos</a></li><li><a href="#L142">GetPhaseClassNames</a></li></ul></li><li><a href="#L167">TurnPhase</a><ul><li><a href="#L170">mSceneRef</a></li><li><a href="#L173">OnPhaseEnter</a></li><li><a href="#L174">OnClick</a></li><li><a href="#L175">OnEvent</a></li><li><a href="#L176">Update</a></li><li><a href="#L177">OnPhaseExit</a></li><li><a href="#L178">scene</a></li></ul></li><li><a href="#L182">strippedName</a></li></ul></li></ul></div></div></div>
+	</div>
+	<div id="page-footer">Page generated by <a href="https://github.com/adamdruppe/adrdox">adrdox</a></div>
+</body>
+</html>

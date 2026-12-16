@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+        <title>engine.framemanager source code</title>
+	<meta charset="utf-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1" />
+        <link rel="stylesheet" href="../style.css" />
+        <script type="text/javascript" src="../script.js"></script>
+
+	
+	<link rel="prefetch" href="../search-results.html" />
+</head>
+<body>
+	<div id="page-header">
+		<div id="logotype">
+		<span>Documentation</span>
+		<nav>
+			<a href="http://dlang.org/">Dlang.org</a>
+		</nav>
+		</div>
+
+		<form id="search" action="../search-docs.html">
+			<input placeholder="Find a symbol name..." type="search" name="searchTerm" />
+			<input type="submit" value="Go" />
+		</form>
+	</div>
+	<div id="page-body">
+		<div id="page-content">
+		<pre class="d_code highlighted with-line-wrappers"><a class="br" id="L1" href="#L1">1 </a><span class="kwrd">module</span> <span class="hid">engine.framemanager</span>;
+<a class="br" id="L2" href="#L2">2 </a>
+<a class="br" id="L3" href="#L3">3 </a><span class="kwrd">import</span> <span class="hid">bindbc.sdl</span>;
+<a class="br" id="L4" href="#L4">4 </a>
+<a class="br" id="L5" href="#L5">5 </a><span class="kwrd">import</span> <span class="hid">std.conv</span>, <span class="hid">std.string</span>, <span class="hid">std.algorithm</span>;
+<a class="br" id="L6" href="#L6">6 </a>
+<a class="br" id="L7" href="#L7">7 </a><span class="com">/**
+<a class="br" id="L8" href="#L8">8 </a>NOTE: We could implement delta time, but only if we feel the need for 
+<a class="br" id="L9" href="#L9">9 </a>stuff to run at a constant rate unaffected by framerate. If we mostly do
+<a class="br" id="L10" href="#L10">10 </a>turn-based games it's probably unnecessary.
+<a class="br" id="L11" href="#L11">11 </a>*/</span>
+<a class="br" id="L12" href="#L12">12 </a><span class="kwrd">struct</span> <a class="hid" title="engine.framemanager.FrameManager" href="engine.framemanager.d.html#L12">FrameManager</a>{
+<a class="br" id="L13" href="#L13">13 </a>    <span class="type">bool</span> <span class="hid">displayFrames</span> = <span class="kwrd">false</span>;
+<a class="br" id="L14" href="#L14">14 </a>    <span class="type">ulong</span> <span class="hid">startTime</span>;
+<a class="br" id="L15" href="#L15">15 </a>    <span class="type">ulong</span> <span class="hid">previousTime</span>;
+<a class="br" id="L16" href="#L16">16 </a>    <span class="type">ulong</span> <span class="hid">accumulatedTime</span>;
+<a class="br" id="L17" href="#L17">17 </a>    <span class="hid">size_t</span> <span class="hid">completedFrames</span>;
+<a class="br" id="L18" href="#L18">18 </a>    <span class="hid">size_t</span> <span class="hid">frameReport</span>;
+<a class="br" id="L19" href="#L19">19 </a>    
+<a class="br" id="L20" href="#L20">20 </a>    <span class="type">void</span> <span class="hid">SetDisplay</span>(<span class="type">bool</span> <span class="hid">display</span>){
+<a class="br" id="L21" href="#L21">21 </a>        <span class="hid">displayFrames</span> = <span class="hid">display</span>;
+<a class="br" id="L22" href="#L22">22 </a>    }
+<a class="br" id="L23" href="#L23">23 </a>
+<a class="br" id="L24" href="#L24">24 </a>    <span class="type">void</span> <span class="hid">CalculateFramerate</span>(<span class="hid">SDL_Window</span>* <span class="hid">window</span>){
+<a class="br" id="L25" href="#L25">25 </a>        <span class="kwrd">auto</span> <span class="hid">current</span> = <span class="hid">SDL_GetTicks</span>();
+<a class="br" id="L26" href="#L26">26 </a>        <span class="kwrd">auto</span> <span class="hid">elapsed</span> = <span class="hid">current</span> - <span class="hid">previousTime</span>;
+<a class="br" id="L27" href="#L27">27 </a>        <span class="hid">accumulatedTime</span> += <span class="hid">elapsed</span>;
+<a class="br" id="L28" href="#L28">28 </a>        <span class="hid">previousTime</span> = <span class="hid">current</span>;
+<a class="br" id="L29" href="#L29">29 </a>        <span class="hid">completedFrames</span>++;
+<a class="br" id="L30" href="#L30">30 </a>        <span class="com">// Report every 1 sec</span>
+<a class="br" id="L31" href="#L31">31 </a>        <span class="kwrd">if</span>(<span class="hid">accumulatedTime</span> &gt; <span class="num">1000</span>){
+<a class="br" id="L32" href="#L32">32 </a>            <span class="hid">frameReport</span> = <span class="hid">completedFrames</span>;
+<a class="br" id="L33" href="#L33">33 </a>            <span class="com">// reset</span>
+<a class="br" id="L34" href="#L34">34 </a>            <span class="hid">accumulatedTime</span> = <span class="num">0</span>;
+<a class="br" id="L35" href="#L35">35 </a>            <span class="hid">completedFrames</span> = <span class="num">0</span>;
+<a class="br" id="L36" href="#L36">36 </a>        }
+<a class="br" id="L37" href="#L37">37 </a>        <span class="type">string</span> <span class="hid">fps</span> = <span class="str">&quot;FPS: &quot;</span> ~ <span class="hid">frameReport.to</span>!<span class="type">string</span>;
+<a class="br" id="L38" href="#L38">38 </a>        <span class="hid">SDL_SetWindowTitle</span>(<span class="hid">window</span>, <span class="hid">fps.toStringz</span>);
+<a class="br" id="L39" href="#L39">39 </a>    }
+<a class="br" id="L40" href="#L40">40 </a>
+<a class="br" id="L41" href="#L41">41 </a>    <span class="type">void</span> <span class="hid">SaveStart</span>(){
+<a class="br" id="L42" href="#L42">42 </a>        <span class="hid">startTime</span> = <span class="hid">SDL_GetTicks</span>();
+<a class="br" id="L43" href="#L43">43 </a>    }
+<a class="br" id="L44" href="#L44">44 </a>
+<a class="br" id="L45" href="#L45">45 </a>    <span class="type">void</span> <span class="hid">CapFrames</span>(<span class="type">int</span> <span class="hid">FPS</span>){
+<a class="br" id="L46" href="#L46">46 </a>        <span class="kwrd">import</span> <span class="hid">std.stdio</span>;
+<a class="br" id="L47" href="#L47">47 </a>        <span class="com">// based on Game Programming Patterns book</span>
+<a class="br" id="L48" href="#L48">48 </a>        <span class="type">double</span> <span class="hid">msPerFrame</span> = <span class="num">1000</span> / <span class="hid">FPS</span>;
+<a class="br" id="L49" href="#L49">49 </a>        <span class="com">// Don't ask me why SDL_GetTicks uses Uint64 and SDL_Delay</span>
+<a class="br" id="L50" href="#L50">50 </a>        <span class="com">// uses Uint32</span>
+<a class="br" id="L51" href="#L51">51 </a>        <span class="kwrd">auto</span> <span class="hid">delay</span> = <span class="kwrd">cast</span>(<span class="type">uint</span>)<span class="hid">max</span>(<span class="hid">startTime</span> + <span class="hid">msPerFrame</span> - <span class="hid">SDL_GetTicks</span>(), <span class="num">0</span>);
+<a class="br" id="L52" href="#L52">52 </a>        <span class="kwrd">if</span> (<span class="hid">delay</span> &gt; <span class="num">0</span>){
+<a class="br" id="L53" href="#L53">53 </a>            <span class="hid">SDL_Delay</span>(<span class="hid">delay</span>);
+<a class="br" id="L54" href="#L54">54 </a>        }
+<a class="br" id="L55" href="#L55">55 </a>    }
+<a class="br" id="L56" href="#L56">56 </a>}</pre></div>
+		<div id="page-nav">
+		<div id="source-navigation"><div class="list-holder"><ul><li><a href="../engine.framemanager.html" class="docs">[Docs] </a><a href="#L1">engine.framemanager</a><ul><li><a href="#L3">bindbc.sdl</a></li><li><a href="#L5">std.conv</a></li><li><a href="#L5">std.string</a></li><li><a href="#L5">std.algorithm</a></li><li><a href="../engine.framemanager._Frame_Manager.html" class="docs">[Docs] </a><a href="#L12">FrameManager</a><ul><li><a href="#L13">displayFrames</a></li><li><a href="#L14">startTime</a></li><li><a href="#L15">previousTime</a></li><li><a href="#L16">accumulatedTime</a></li><li><a href="#L17">completedFrames</a></li><li><a href="#L18">frameReport</a></li><li><a href="#L20">SetDisplay</a></li><li><a href="#L24">CalculateFramerate</a></li><li><a href="#L41">SaveStart</a></li><li><a href="#L45">CapFrames</a></li></ul></li></ul></li></ul></div></div></div>
+	</div>
+	<div id="page-footer">Page generated by <a href="https://github.com/adamdruppe/adrdox">adrdox</a></div>
+</body>
+</html>
