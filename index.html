@@ -30,6 +30,10 @@
         Download for Linux
       </a>
   </section>
+    <div class="box" id="doc">
+      <div class="header-text">Documentation</div>
+      <a class="doc-link" href="docs/index.html">Read the docs →</a>
+    </div>
     <div class="box" id="video-box">
       <div class="header-text">Video</div>
       <video id="video" src="knightenginefinal.mp4" controls></video>
@@ -46,10 +50,6 @@
         <img id="spots" src="spots.png" alt="Spots">
       </div>
     </div>
-    <div class="box" id="doc">
-      <div class="header-text">Documentation</div>
-      <a class="doc-link" href="docs/index.html">Read the docs →</a>
-    </div>
     <div class="box" id="arch">
       <div class="header-text">Engine Architecture</div>
       <img id="arch-diagram" src="Engine Architecture Diagram.png">
@@ -59,21 +59,25 @@
         Post-Mortem
       </div> 
       <div id="post-mortem-text">
-        In terms of overall planning and time management; we had plenty of vision for our final product, but we didn’t have any easy time 
-        planning the design from the beginning. As such, we restructured the design several times throughout our development process, and 
-        had several headaches from needing to refactor stuff. The next time around, Wethink we would do better next time attempting to do 
-        a full design plan from the beginning, although that’s with the hindsight of knowledge on how to achieve the things we wanted.
-	      The number one thing Wewanted to do but didn’t finish in time is the various board game objects; Wehad the designs of multiple p
-        refabricated object types, like dice, cards and card decks, that Wewould make available in a full board game engine for 
-        developers to use. 
+        <p>
+          In terms of overall planning and time management; we had plenty of vision for our final product, but we didn’t have any easy time 
+          planning the design from the beginning. As such, we restructured the design several times throughout our development process, and 
+          had several headaches from needing to refactor stuff. The next time around, Wethink we would do better next time attempting to do 
+          a full design plan from the beginning, although that’s with the hindsight of knowledge on how to achieve the things we wanted.
+          The number one thing Wewanted to do but didn’t finish in time is the various board game objects; Wehad the designs of multiple p
+          refabricated object types, like dice, cards and card decks, that Wewould make available in a full board game engine for 
+          developers to use. 
+        </p>
 
-        The Knight editor ended up being very feature-complete and rich with functionality, growing to 
-        become (nearly) an all-in-one board game editor resembling Unity or Godot. We're proud of the UI design and the various panels,
-        such as a visual scene tree, object inspector, sprite palette, and realtime preview with move/select/rotate/scale controls, along with
-        the ability to edit spots and their adjacencies visually. Other cool features include multiselection and hot-reloading for scripting. While
-        the vision for the editor is almost fully realized, with more time it would be useful to implement undo/redo, which would have involved 
-        creating a queue for actions and a serious redesign. Additionally, it would be useful to accomodate multiple scenes within a game using
-        editor infrastructure, easily switching between and adding/removing scenes from a game's start configuration. 
+        <p>
+          The Knight editor ended up being very feature-complete and rich with functionality, growing to 
+          become (nearly) an all-in-one board game editor resembling Unity or Godot. We're proud of the UI design and the various panels,
+          such as a visual scene tree, object inspector, sprite palette, and realtime preview with move/select/rotate/scale controls, along with
+          the ability to edit spots and their adjacencies visually. Other cool features include multiselection and hot-reloading for scripting. While
+          the vision for the editor is almost fully realized, with more time it would be useful to implement undo/redo, which would have involved 
+          creating a queue for actions and a serious redesign. Additionally, it would be useful to accomodate multiple scenes within a game using
+          editor infrastructure, easily switching between and adding/removing scenes from a game's start configuration. 
+        </p>
       </div>
     </div>
 

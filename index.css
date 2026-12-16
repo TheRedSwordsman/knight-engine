@@ -125,4 +125,6 @@ body {
 
 #post-mortem-text {
     font-size: 18px;
+    width: 80%;
+    margin-right: 100px;
 }
